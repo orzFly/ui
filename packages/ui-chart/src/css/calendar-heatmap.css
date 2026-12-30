@@ -4,6 +4,10 @@
    not known has no share and leaves it bare. The day read (`data-active`) is ringed in the ink. Days on
    their way again (`data-faded`) are at half strength, and the words are as they are.
 
+   What is selected keeps its days' colours, which the legend is read by: its ground shows in the gaps
+   between them, and a 2px line runs along the gaps round it, with 1px of the ground the heatmap lies on
+   to either side. A day it takes a part of is cut at the hours, and the hours left out are thinned.
+
    The weekdays' column covers the weeks that scroll under it, in the ground the heatmap lies on.
 
    The legend is the charts' own, closer set, and the readout keeps to one line. In a document the
@@ -23,9 +27,6 @@
 
   .orz-calendar-heatmap-scroller {
     @apply rounded-item outline-none focus-visible:focus-ring;
-  }
-  .orz-calendar-heatmap-grid {
-    @apply select-none;
   }
   .orz-calendar-heatmap-weekday {
     @apply flex items-center bg-(--orz-chart-surface) pe-3.5 leading-none text-muted-foreground;
@@ -86,6 +87,43 @@
   }
   .orz-calendar-heatmap-cell[data-active] {
     @apply outline-2 -outline-offset-1 outline-foreground;
+  }
+
+  .orz-calendar-heatmap-selection {
+    fill: var(--orz-chart-selection);
+  }
+  .orz-calendar-heatmap-selection-edge {
+    fill: none;
+    @apply stroke-current-ring;
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+    shape-rendering: crispEdges;
+  }
+  .orz-calendar-heatmap-selection-edge[data-halo] {
+    stroke: var(--orz-chart-surface);
+    stroke-width: 4px;
+  }
+  .orz-calendar-heatmap-rest {
+    background-color: color-mix(
+      in oklab,
+      var(--orz-chart-surface) 62%,
+      transparent
+    );
+  }
+  @media (forced-colors: active) {
+    .orz-calendar-heatmap-selection {
+      fill: none;
+    }
+    .orz-calendar-heatmap-selection-edge {
+      stroke: Highlight;
+    }
+    .orz-calendar-heatmap-selection-edge[data-halo] {
+      stroke: Canvas;
+    }
+    .orz-calendar-heatmap-rest {
+      forced-color-adjust: none;
+      background-color: color-mix(in srgb, Canvas 62%, transparent);
+    }
   }
 }
 

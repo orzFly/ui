@@ -98,6 +98,17 @@ export const VALUE_LABELS: ValueLabels = {
   missing: "No data",
 };
 
+/** What a screen reader hears of a stretch of time selected. */
+export interface SelectionLabels {
+  selected: (span: string) => string;
+  cleared: string;
+}
+
+export const SELECTION_LABELS: SelectionLabels = {
+  selected: (span) => `Selected ${span}`,
+  cleared: "Selection cleared",
+};
+
 /** A value as the readout, the table and the live region write it. */
 export function valueText(
   value: number | null,

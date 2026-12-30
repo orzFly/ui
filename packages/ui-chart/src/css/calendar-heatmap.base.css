@@ -4,6 +4,12 @@
    script. What is in it keeps to the left all the same where it is narrower. The weekdays stay in
    sight as the weeks go by under them.
 
+   What is selected is drawn on the grid's own lines: an svg over the weeks, a column and a row a unit of
+   it, reaches 1px past them on each side, so a line at a unit runs down the middle of a gap. The line
+   round the last week and the last row stands 2px past them, room the scroller has where there may be one
+   (`data-frames`), taken back below so nothing moves. Its ground lies under the days (`data-under`), the
+   day read stands over the line, and the weekdays over both.
+
    The 2px between the cells is counted in the heatmap's widths (`width()` and the scroller's own, in
    calendar-heatmap.tsx), so it stays here with the grid it is of, and the cells are square. A year
    with no days keeps its height, inline, and the placeholder, on DelayedSkeleton's and Skeleton's
@@ -23,6 +29,13 @@
     display: flex;
     flex-direction: row-reverse;
     overflow-x: auto;
+    isolation: isolate;
+  }
+  .orz-calendar-heatmap-scroller[data-frames] {
+    box-sizing: border-box;
+    padding-inline-end: 2px;
+    padding-bottom: 2px;
+    margin-bottom: -2px;
   }
   :is(.orz-calendar-heatmap-year, .orz-calendar-heatmap-grid) {
     flex-shrink: 0;
@@ -41,16 +54,42 @@
   }
 
   .orz-calendar-heatmap-grid {
+    position: relative;
     display: grid;
     gap: 2px;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   .orz-calendar-heatmap-weekday {
     position: sticky;
     inset-inline-start: 0;
-    z-index: 1;
+    z-index: 2;
   }
   .orz-calendar-heatmap-cell {
     aspect-ratio: 1;
+  }
+  .orz-calendar-heatmap-cell[data-active] {
+    position: relative;
+    z-index: 1;
+  }
+  .orz-calendar-heatmap-marks {
+    position: absolute;
+    grid-area: 2 / 2 / -1 / -1;
+    inset-block-start: -1px;
+    inset-inline-start: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    overflow: visible;
+    pointer-events: none;
+  }
+  .orz-calendar-heatmap-marks[data-under] {
+    z-index: -1;
+  }
+  .orz-calendar-heatmap-rest {
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
   }
 
   .orz-calendar-heatmap-legend-item {

@@ -62,6 +62,18 @@ export interface ReadoutRow {
   value: string;
 }
 
+/** A stretch of time as it is being selected, in place of what is read. */
+export function ReadoutSpan({ children }: { children: string }) {
+  return (
+    <span
+      data-slot={slotOf("chart-readout-value")}
+      className={partClass("chart-readout-value")}
+    >
+      {children}
+    </span>
+  );
+}
+
 /** The time read, then a row a series: its colour, its name, its value. */
 export function ReadoutRows({
   when,

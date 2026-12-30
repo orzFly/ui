@@ -1,5 +1,6 @@
 import { windowOf } from "@orz/ui/lib/other-window";
 import * as React from "react";
+import type { Point, Selecting } from "./selecting.ts";
 
 /** How the row being read came to be read. */
 export type Via = "pointer" | "touch" | "keys";
@@ -88,7 +89,8 @@ export function useEscape(
  * row it presses, follows a drag, keeps the row once lifted, and lets it go on a second press of
  * it or a press anywhere off the plot; the keys read the last row on a focus from the keyboard,
  * step by `layout`, and stop on Escape or when the focus goes. `rowAt` finds the row under an
- * event, `null` off the plot; `focusable` is the element that takes the focus.
+ * event, `null` off the plot; `focusable` is the element that takes the focus. With `selecting`
+ * they select as well, and a finger's second press lets a row go only as it clears it.
  */
 export function useReadingInput<T extends HTMLElement>({
   reading,
@@ -97,13 +99,15 @@ export function useReadingInput<T extends HTMLElement>({
   rowAt,
   focusable,
   plotRef,
+  selecting,
 }: {
   reading: Reading;
   count: number;
   layout?: KeyLayout;
-  rowAt: (event: React.PointerEvent<T>) => number | null;
+  rowAt: (event: Point) => number | null;
   focusable: (target: EventTarget) => boolean;
   plotRef: React.RefObject<T | null>;
+  selecting?: Selecting;
 }) {
   const { index, via } = reading;
   const touching = React.useRef(false);
@@ -120,6 +124,7 @@ export function useReadingInput<T extends HTMLElement>({
   }, [via, plotRef]);
   // Nothing read, Escape is the page's: a dialog's to close.
   useEscape(plotRef, () => {
+    if (selecting?.escape()) return true;
     if (index === null) return false;
     reading.read(null, "keys");
     return true;
@@ -129,16 +134,19 @@ export function useReadingInput<T extends HTMLElement>({
   };
   return {
     onPointerDown: (event: React.PointerEvent<T>) => {
-      if (event.pointerType !== "touch") return;
       const row = rowAt(event);
+      selecting?.press(event, row);
+      if (event.pointerType !== "touch") return;
       if (row === null) {
         if (via === "touch") reading.read(null, "touch");
         return;
       }
       touching.current = true;
-      reading.read(via === "touch" && index === row ? null : row, "touch");
+      const again = !selecting && via === "touch" && index === row;
+      reading.read(again ? null : row, "touch");
     },
     onPointerMove: (event: React.PointerEvent<T>) => {
+      if (selecting?.dragging()) return;
       if (event.pointerType === "touch") {
         const row = touching.current ? rowAt(event) : null;
         if (row !== null) reading.read(row, "touch");
@@ -149,13 +157,16 @@ export function useReadingInput<T extends HTMLElement>({
       else if (via === "pointer") reading.read(null, "pointer");
     },
     onPointerLeave: (event: React.PointerEvent<T>) => {
+      if (selecting?.dragging()) return;
       if (event.pointerType !== "touch" && via === "pointer") {
         reading.read(null, "pointer");
       }
     },
     onPointerUp: lift,
     onPointerCancel: lift,
+    onKeyUp: selecting?.settle,
     onKeyDown: (event: React.KeyboardEvent<T>) => {
+      if (selecting?.keyDown(event)) return;
       const next = keyTarget(event.key, index, count, layout);
       if (next === undefined) return;
       event.preventDefault();
@@ -166,6 +177,7 @@ export function useReadingInput<T extends HTMLElement>({
       if (focusVisible(event.target)) reading.read(count - 1, "keys");
     },
     onBlur: (event: React.FocusEvent<T>) => {
+      selecting?.settle();
       if (focusable(event.target) && via === "keys") reading.read(null, "keys");
     },
   };

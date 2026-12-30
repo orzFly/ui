@@ -3,7 +3,11 @@ import "#look/chart.css";
 import "#base/time-chart.css";
 import "#look/time-chart.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
-import type { TimestampValue } from "@orz/ui/components/timestamp";
+import {
+  formatTimestamp,
+  formatTimestampRange,
+  type TimestampValue,
+} from "@orz/ui/components/timestamp";
 import { mergeRefs } from "@orz/ui/lib/utils";
 import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
@@ -16,6 +20,7 @@ import { ActiveDot, BandCue, LineCue } from "./lib/cues.tsx";
 import {
   defaultValueWriter,
   rowTime,
+  SELECTION_LABELS,
   tickTime,
   timeKind,
   VALUE_LABELS,
@@ -34,6 +39,7 @@ import {
 } from "./lib/grid.tsx";
 import { Hatch } from "./lib/hatch.tsx";
 import { Legend } from "./lib/legend.tsx";
+import { type SpanSelection, selectionText, useSelection } from "./lib/link.ts";
 import { MarksContext } from "./lib/marks-context.ts";
 import { textMeasurer, useFontsLoaded } from "./lib/measure.ts";
 import {
@@ -47,10 +53,14 @@ import {
   READOUT_EDGE,
   ReadoutBox,
   ReadoutRows,
+  ReadoutSpan,
   roomAbove,
 } from "./lib/readout.tsx";
 import { resolveRows } from "./lib/rows.ts";
 import { niceScale } from "./lib/scale.ts";
+import { type Point, useSelecting } from "./lib/selecting.ts";
+import { SelectionEdge, SelectionGround } from "./lib/span-marks.tsx";
+import { rowSpans, rowsIn, type Span, wholeOf } from "./lib/spans.ts";
 import { type PathSeries, SeriesPaths } from "./lib/step-series.tsx";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import { useSteadyOptions } from "./lib/time-options.ts";
@@ -65,6 +75,8 @@ import type {
 } from "./lib/types.ts";
 import { partClass } from "./names.ts";
 
+export type { SpanSelection } from "./lib/link.ts";
+export type { TimeSpan } from "./lib/spans.ts";
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
 /** A bucket (with an `end`) or a sample (without), the rows earliest first. */
@@ -123,12 +135,26 @@ export interface TimeChartLabels {
    */
   date: string;
   time: string;
+  /** Said to a screen reader as a stretch is selected. Default `` (span) => `Selected ${span}` ``. */
+  selected: (span: string) => string;
+  /** The same as it is cleared. Default `Selection cleared`. */
+  cleared: string;
 }
 
-const LABELS: TimeChartLabels = { ...VALUE_LABELS, date: "Date", time: "Time" };
+const LABELS: TimeChartLabels = {
+  ...VALUE_LABELS,
+  ...SELECTION_LABELS,
+  date: "Date",
+  time: "Time",
+};
 
+/**
+ * With `onSelectedChange` a reader selects a stretch of time on the chart, whole buckets of it, by a
+ * drag, a click, a finger held or the keys, and the focus lands on a slider in place of an image.
+ */
 export type TimeChartProps<Row extends TimeChartRow> = RootProps &
-  Named & {
+  Named &
+  SpanSelection & {
     data: readonly Row[];
     series: readonly (TimeChartSeries<Row> | TimeChartBand<Row>)[];
     /**
@@ -222,6 +248,8 @@ export function TimeChart<Row extends TimeChartRow>({
   formatValue,
   active,
   onActiveChange,
+  selected: given,
+  onSelectedChange,
   loading = false,
   empty,
   labels: wording,
@@ -361,23 +389,68 @@ export function TimeChart<Row extends TimeChartRow>({
       ? bucketTicks(starts, zone)
       : sampleTicks(first, last, zone);
   }, [bucketed, starts, zone]);
-  // The pointer and the finger find a row by the plot's place in the element they land on.
-  const rowAt = (event: React.PointerEvent) => {
+  const spans = React.useMemo(
+    () => rowSpans(starts, ends, bucketed),
+    [starts, ends, bucketed],
+  );
+  const selection = useSelection(
+    { selected: given, onSelectedChange } as SpanSelection,
+    wholeOf(spans) !== null,
+  );
+  const { draft, selectable } = selection;
+  const shown = draft ?? selection.selected;
+  // The rows' own times, whole: what is selected lies on them, or on a chart's of another grain.
+  const spanText = (span: Span) => {
+    const [first, last] = rowsIn(span, spans) ?? [];
+    if (first === undefined || last === undefined) return "";
+    const from = starts[first] as number;
+    if (bucketed)
+      return formatTimestampRange(
+        from,
+        ends[last] ?? from,
+        kind === "date" ? "date" : "datetime",
+        options,
+      );
+    const to = starts[last] as number;
+    return first === last
+      ? formatTimestamp(from, "datetime", options)
+      : formatTimestampRange(from, to, "datetime", options);
+  };
+
+  // The pointer and the finger find a row by the plot's place in the element they land on, a drag
+  // the nearest one wherever it goes.
+  const rowNear = (point: Point) => {
     const box = plotRef.current?.getBoundingClientRect();
     if (!box || !geometry || count === 0) return null;
-    const x = event.clientX - box.left;
-    const y = event.clientY - box.top;
-    if (!onPlot(x, y, geometry.plot)) return null;
+    const x = point.clientX - box.left;
     return bucketed
       ? bandAt(x, geometry.plot.x, geometry.plot.width, count)
       : nearestAt(x, geometry.xs);
   };
+  const rowAt = (point: Point) => {
+    const box = plotRef.current?.getBoundingClientRect();
+    return box &&
+      geometry &&
+      onPlot(point.clientX - box.left, point.clientY - box.top, geometry.plot)
+      ? rowNear(point)
+      : null;
+  };
+  const selecting = useSelecting({
+    selection,
+    spans,
+    layout: "row",
+    reading,
+    rowAt,
+    rowNear,
+    ref: plotRef,
+  });
   const input = useReadingInput({
     reading,
     count,
     rowAt,
     focusable: isSurface,
     plotRef,
+    selecting,
   });
 
   const readoutRef = React.useRef<HTMLDivElement>(null);
@@ -422,30 +495,48 @@ export function TimeChart<Row extends TimeChartRow>({
     }
     readout = (
       <ReadoutBox ref={readoutRef} style={style}>
-        <ReadoutRows
-          when={when(index)}
-          rows={listed.map((each) => ({
-            key: String(each.index),
-            label: each.series.label,
-            color: each.color,
-            mark: each.mark,
-            value: valueAt(each, index),
-          }))}
-        />
+        {draft === null ? (
+          <ReadoutRows
+            when={when(index)}
+            rows={listed.map((each) => ({
+              key: String(each.index),
+              label: each.series.label,
+              color: each.color,
+              mark: each.mark,
+              value: valueAt(each, index),
+            }))}
+          />
+        ) : (
+          <ReadoutSpan>{spanText(draft)}</ReadoutSpan>
+        )}
       </ReadoutBox>
     );
   }
 
-  const live =
-    index === null
+  const rowText = (row: number) =>
+    `${when(row)}: ${listed
+      .map((each) => `${each.series.label} ${valueAt(each, row)}`)
+      .join(", ")}`;
+  // A slider says itself what is read, and the live region what is selected.
+  const live = selectable
+    ? selectionText(selection, spanText, labels)
+    : index === null
       ? ""
-      : `${when(index)}: ${listed
-          .map((each) => `${each.series.label} ${valueAt(each, index)}`)
-          .join(", ")}`;
+      : rowText(index);
+  const now = index ?? count - 1;
+  const nowText = selectable ? rowText(now) : null;
   const drawn = count > 0;
   const placeholder = loading && !drawn;
 
-  const marks = React.useMemo(() => ({ index, via }), [index, via]);
+  const marks = React.useMemo(
+    () => ({
+      index,
+      via,
+      selected: shown,
+      slider: nowText === null ? null : { now, max: count - 1, text: nowText },
+    }),
+    [index, via, shown, now, nowText, count],
+  );
   // recharts' tree and the table are kept from one step of a pointer to the next: a year of hours
   // is thousands of elements, and what a step changes is the marks over them, which read
   // `MarksContext`. Whatever they are drawn from is held above by what it comes from.
@@ -483,11 +574,11 @@ export function TimeChart<Row extends TimeChartRow>({
         barCategoryGap={0}
         barGap={0}
         accessibilityLayer={false}
-        role="img"
+        role={selectable ? "slider" : "img"}
         tabIndex={drawn ? 0 : undefined}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
-        aria-describedby={liveId}
+        aria-describedby={selectable ? undefined : liveId}
       >
         <defs>
           {bars.map((each) => (
@@ -506,6 +597,7 @@ export function TimeChart<Row extends TimeChartRow>({
           bucketed={bucketed}
           onChange={setGeometry}
         />
+        <SelectionGround times={starts} bucketed={bucketed} spans={spans} />
         {bars.length > 0 && bucketed && (
           <BandCueAt times={starts} bucketed={bucketed} />
         )}
@@ -588,6 +680,9 @@ export function TimeChart<Row extends TimeChartRow>({
             bucketed={bucketed}
           />
         </ZIndexLayer>
+        <ZIndexLayer zIndex={440}>
+          <SelectionEdge times={starts} bucketed={bucketed} spans={spans} />
+        </ZIndexLayer>
         {paths.length > 0 && bars.length === 0 && (
           <ZIndexLayer zIndex={450}>
             <LineCueAt times={starts} bucketed={bucketed} />
@@ -622,6 +717,8 @@ export function TimeChart<Row extends TimeChartRow>({
     paths,
     rows,
     scale,
+    selectable,
+    spans,
     stack,
     starts,
     ticks,
@@ -751,12 +848,21 @@ function SurfaceState({
 }: {
   plotRef: React.RefObject<HTMLElement | null>;
 }) {
-  const { via } = React.useContext(MarksContext);
+  const { via, slider } = React.useContext(MarksContext);
   React.useLayoutEffect(() => {
     const svg = plotRef.current?.querySelector(".recharts-surface");
-    if (via === null) svg?.removeAttribute("data-reading");
-    else svg?.setAttribute("data-reading", via);
-  }, [plotRef, via]);
+    for (const [name, value] of [
+      ["data-reading", via],
+      // From 0: Orca says how far along it is as a share of the most, of which 1 would be too much.
+      ["aria-valuemin", slider && 0],
+      ["aria-valuemax", slider?.max],
+      ["aria-valuenow", slider?.now],
+      ["aria-valuetext", slider?.text],
+    ] as const) {
+      if (value === null || value === undefined) svg?.removeAttribute(name);
+      else svg?.setAttribute(name, String(value));
+    }
+  }, [plotRef, via, slider]);
   return null;
 }
 

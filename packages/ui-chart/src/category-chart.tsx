@@ -28,6 +28,7 @@ import {
   useReadingInput,
 } from "./lib/reading.tsx";
 import { fieldValue } from "./lib/rows.ts";
+import type { Point } from "./lib/selecting.ts";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import type {
   Named,
@@ -147,7 +148,7 @@ export function CategoryChart<Row>({
   const reading = useReading({ active, onActiveChange, count });
   const { index, via } = reading;
   const [plot, setPlot] = React.useState<PlotBox | null>(null);
-  const rowAt = (event: React.PointerEvent) => {
+  const rowAt = (event: Point) => {
     const box = plotRef.current?.getBoundingClientRect();
     if (!box || !plot || count === 0) return null;
     const y = event.clientY - box.top;

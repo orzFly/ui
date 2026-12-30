@@ -923,6 +923,439 @@ describe("TimeChart", () => {
     });
   });
 
+  describe("selecting", () => {
+    const D = (i: number) => TODAY - (COUNTS.length - 1 - i) * DAY;
+    /** From day `i`'s start to day `j`'s end. */
+    const from = (i: number, j = i) => ({ start: D(i), end: D(j) + DAY });
+
+    /** A chart that keeps what is selected on it, as an app does, and each time it was told. */
+    async function selectable(
+      first: TimeChartProps<Day>["selected"] = null,
+      props: Partial<TimeChartProps<Day>> = {},
+      keeps = true,
+    ) {
+      const told: unknown[] = [];
+      function App() {
+        const [selected, setSelected] = useState(first);
+        return inUtc(
+          <TimeChart<Day>
+            aria-label="Sign-ins a day"
+            data={days()}
+            series={SIGN_INS}
+            {...(props as object)}
+            selected={selected}
+            onSelectedChange={(next) => {
+              told.push(next);
+              if (keeps) setSelected(next);
+            }}
+          />,
+        );
+      }
+      const { container } = render(<App />);
+      await waitFor(() =>
+        expect(
+          container.querySelectorAll(".orz-chart-tick").length,
+        ).toBeGreaterThan(0),
+      );
+      return { container, told };
+    }
+
+    const at = (container: HTMLElement, i: number, more: object = {}) => ({
+      isPrimary: true,
+      pointerId: 1,
+      button: 0,
+      pointerType: "mouse",
+      clientX: bucketX(container, i),
+      clientY: 70,
+      ...more,
+    });
+    const press = (container: HTMLElement, i: number, more?: object) =>
+      fireEvent.pointerDown(plot(container), at(container, i, more));
+    const go = (container: HTMLElement, i: number, more?: object) =>
+      fireEvent.pointerMove(window, at(container, i, more));
+    const lift = (container: HTMLElement, i: number, more?: object) =>
+      fireEvent.pointerUp(plot(container), at(container, i, more));
+    function click(container: HTMLElement, i: number, more?: object) {
+      press(container, i, more);
+      lift(container, i, more);
+    }
+    function drag(container: HTMLElement, i: number, j: number) {
+      press(container, i);
+      go(container, j);
+      lift(container, j);
+    }
+
+    /** Where the ground lies, in days from the plot's left edge. */
+    function ground(container: HTMLElement) {
+      const rect = container.querySelector(".orz-chart-selection");
+      if (!rect) return null;
+      const line = container.querySelector("[data-slot=chart-grid-line]");
+      const left = Number(line?.getAttribute("x1"));
+      const width = Number(line?.getAttribute("x2")) - left;
+      const x = Number(rect.getAttribute("x"));
+      const day = (px: number) =>
+        Math.round(((px - left) / width) * COUNTS.length * 10) / 10;
+      return [day(x), day(x + Number(rect.getAttribute("width")))];
+    }
+
+    it("selects the bucket clicked, and clears it on the same click again", async () => {
+      const { container, told } = await selectable();
+      click(container, 4);
+      expect(told).toEqual([from(4)]);
+      expect(ground(container)).toEqual([4, 5]);
+      expect(live(container)).toBe("Selected Nov 22");
+      click(container, 4);
+      expect(told).toEqual([from(4), null]);
+      expect(ground(container)).toBeNull();
+      expect(live(container)).toBe("Selection cleared");
+    });
+
+    it("takes 4px for a click and 5px for a drag", async () => {
+      const { container, told } = await selectable();
+      const edge = (bucketX(container, 4) + bucketX(container, 5)) / 2;
+      press(container, 4, { clientX: edge - 1 });
+      go(container, 5, { clientX: edge + 3 });
+      lift(container, 5, { clientX: edge + 3 });
+      expect(told).toEqual([from(4)]);
+      press(container, 4, { clientX: edge - 1 });
+      go(container, 5, { clientX: edge + 4 });
+      lift(container, 5, { clientX: edge + 4 });
+      expect(told.at(-1)).toEqual(from(4, 5));
+    });
+
+    it("selects the buckets a drag goes over, either way, telling the app once it is let go", async () => {
+      const { container, told } = await selectable();
+      press(container, 8);
+      go(container, 6);
+      go(container, 3);
+      expect(told).toEqual([]);
+      expect(ground(container)).toEqual([3, 9]);
+      // What is being selected is all the readout says.
+      expect(readout(container)?.textContent).toBe("Nov 21 – 26");
+      lift(container, 3);
+      expect(told).toEqual([from(3, 8)]);
+      expect(readout(container)?.textContent).toBe("Nov 21Sign-ins4");
+    });
+
+    it("stops at the last bucket where the drag leaves the chart, and reads nothing let go there", async () => {
+      const { container, told } = await selectable();
+      press(container, 10);
+      go(container, 12);
+      fireEvent.pointerLeave(plot(container), { pointerType: "mouse" });
+      go(container, 0, { clientX: 5000, clientY: 900 });
+      expect(readout(container)?.textContent).toBe("Nov 28 – Dec 1");
+      lift(container, 0, { clientX: 5000, clientY: 900 });
+      expect(told).toEqual([from(10, 13)]);
+      expect(readout(container)).toBeNull();
+    });
+
+    it("selects from where the last one began with a click and Shift, and as a click where none is", async () => {
+      const { container, told } = await selectable();
+      click(container, 5, { shiftKey: true });
+      expect(told).toEqual([from(5)]);
+      click(container, 8, { shiftKey: true });
+      expect(told.at(-1)).toEqual(from(5, 8));
+      click(container, 2, { shiftKey: true });
+      expect(told.at(-1)).toEqual(from(2, 5));
+      // The app's own begins at its start.
+      const own = await selectable(from(6, 9));
+      click(own.container, 11, { shiftKey: true });
+      expect(own.told).toEqual([from(6, 11)]);
+    });
+
+    it("leaves a press with Ctrl, ⌘ or Alt, and any other button, alone", async () => {
+      const { container, told } = await selectable();
+      click(container, 5, { ctrlKey: true });
+      click(container, 5, { metaKey: true });
+      click(container, 5, { altKey: true });
+      click(container, 5, { button: 2 });
+      expect(told).toEqual([]);
+    });
+
+    it("selects by keys with Shift from the bucket read, telling the app as they are let go", async () => {
+      const { container, told } = await selectable();
+      const svg = surface(container);
+      fireEvent.keyDown(svg, { key: "End" });
+      fireEvent.keyUp(svg, { key: "End" });
+      expect(told).toEqual([]);
+      for (let i = 0; i < 3; i++)
+        fireEvent.keyDown(svg, {
+          key: "ArrowLeft",
+          shiftKey: true,
+          repeat: i > 0,
+        });
+      expect(told).toEqual([]);
+      expect(ground(container)).toEqual([10, 14]);
+      fireEvent.keyUp(svg, { key: "ArrowLeft", shiftKey: true });
+      expect(told).toEqual([from(10, 13)]);
+      expect(live(container)).toBe("Selected Nov 28 – Dec 1");
+      // It goes on from there, and begins anew once the reading has moved by itself.
+      fireEvent.keyDown(svg, { key: "ArrowRight", shiftKey: true });
+      fireEvent.keyUp(svg, { key: "ArrowRight", shiftKey: true });
+      expect(told.at(-1)).toEqual(from(11, 13));
+      fireEvent.keyDown(svg, { key: "ArrowLeft" });
+      fireEvent.keyDown(svg, { key: "Home", shiftKey: true });
+      fireEvent.keyUp(svg, { key: "Home", shiftKey: true });
+      expect(told.at(-1)).toEqual(from(0, 10));
+      expect(told).toHaveLength(3);
+    });
+
+    it("selects the bucket read with Enter or a space, and clears it with either", async () => {
+      const { container, told } = await selectable();
+      const svg = surface(container);
+      expect(fireEvent.keyDown(svg, { key: "Enter" })).toBe(true);
+      fireEvent.keyDown(svg, { key: "Home" });
+      expect(fireEvent.keyDown(svg, { key: "Enter" })).toBe(false);
+      fireEvent.keyDown(svg, { key: "Enter", repeat: true });
+      expect(told).toEqual([from(0)]);
+      expect(fireEvent.keyDown(svg, { key: " " })).toBe(false);
+      expect(told).toEqual([from(0), null]);
+    });
+
+    it("goes one step back with each Escape: the drag, what is selected, what is read", async () => {
+      const { container, told } = await selectable(from(2, 3));
+      const svg = surface(container);
+      press(container, 6);
+      go(container, 9);
+      expect(ground(container)).toEqual([6, 10]);
+      // Wherever the focus is.
+      expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+      expect(ground(container)).toEqual([2, 4]);
+      go(container, 11);
+      lift(container, 11);
+      expect(told).toEqual([]);
+      point(container, 11);
+      expect(fireEvent.keyDown(svg, { key: "Escape" })).toBe(false);
+      expect(told).toEqual([null]);
+      expect(readout(container)).not.toBeNull();
+      expect(fireEvent.keyDown(svg, { key: "Escape" })).toBe(false);
+      expect(readout(container)).toBeNull();
+      expect(fireEvent.keyDown(svg, { key: "Escape" })).toBe(true);
+    });
+
+    it("calls off with Escape what the keys held have selected", async () => {
+      const { container, told } = await selectable(from(2, 3));
+      const svg = surface(container);
+      fireEvent.keyDown(svg, { key: "End" });
+      fireEvent.keyDown(svg, { key: "ArrowLeft", shiftKey: true });
+      fireEvent.keyDown(svg, { key: "Escape" });
+      expect(ground(container)).toEqual([2, 4]);
+      fireEvent.keyUp(svg, { key: "ArrowLeft" });
+      expect(told).toEqual([]);
+    });
+
+    it("draws again what the app holds where it takes no change", async () => {
+      const { container, told } = await selectable(from(2, 3), {}, false);
+      drag(container, 6, 9);
+      expect(told).toEqual([from(6, 9)]);
+      expect(ground(container)).toEqual([2, 4]);
+    });
+
+    describe("by a finger", () => {
+      const finger = { pointerType: "touch" };
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+      const hold = (ms: number) =>
+        act(() => {
+          vi.advanceTimersByTime(ms);
+        });
+      const clocked = async (first?: TimeChartProps<Day>["selected"]) => {
+        const chart = await selectable(first);
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        return chart;
+      };
+
+      it("selects the bucket it rests on for 0.4s, and those it then goes over", async () => {
+        const { container, told } = await clocked();
+        press(container, 4, finger);
+        hold(399);
+        expect(ground(container)).toBeNull();
+        expect(fireEvent.touchMove(plot(container))).toBe(true);
+        hold(1);
+        expect(ground(container)).toEqual([4, 5]);
+        // The page stays, and no menu opens.
+        expect(fireEvent.touchMove(plot(container))).toBe(false);
+        expect(fireEvent.contextMenu(plot(container))).toBe(false);
+        go(container, 7, { ...finger, clientY: 400 });
+        lift(container, 7, { ...finger, clientY: 400 });
+        expect(told).toEqual([from(4, 7)]);
+        expect(readout(container)?.textContent).toBe("Nov 25Sign-ins11");
+        expect(fireEvent.touchMove(plot(container))).toBe(true);
+        expect(fireEvent.contextMenu(plot(container))).toBe(true);
+      });
+
+      it("only reads as it is drawn across, and scrolls as it goes down", async () => {
+        const { container, told } = await clocked();
+        press(container, 2, finger);
+        fireEvent.pointerMove(plot(container), at(container, 5, finger));
+        hold(500);
+        lift(container, 5, finger);
+        expect(told).toEqual([]);
+        expect(readout(container)?.textContent).toBe("Nov 23Sign-ins12");
+        press(container, 3, finger);
+        fireEvent.pointerCancel(plot(container), at(container, 3, finger));
+        hold(500);
+        expect(told).toEqual([]);
+      });
+
+      it("selects the bucket it has rolled onto and reads, by a tap or held", async () => {
+        const { container, told } = await clocked();
+        const edge = (bucketX(container, 4) + bucketX(container, 5)) / 2;
+        const roll = () => {
+          press(container, 4, { ...finger, clientX: edge - 2 });
+          fireEvent.pointerMove(
+            plot(container),
+            at(container, 5, { ...finger, clientX: edge + 3 }),
+          );
+        };
+        roll();
+        lift(container, 5, { ...finger, clientX: edge + 3 });
+        expect(readout(container)?.textContent).toBe("Nov 23Sign-ins12");
+        expect(told).toEqual([from(5)]);
+        roll();
+        hold(400);
+        expect(ground(container)).toEqual([5, 6]);
+      });
+
+      it("reads and selects the bucket tapped, and lets go of both on the same tap again", async () => {
+        const { container, told } = await clocked();
+        click(container, 4, finger);
+        expect(told).toEqual([from(4)]);
+        expect(readout(container)?.textContent).toBe("Nov 22Sign-ins3");
+        click(container, 4, finger);
+        expect(told).toEqual([from(4), null]);
+        expect(readout(container)).toBeNull();
+      });
+    });
+
+    it("is a slider on the bucket read, or on the last where none is", async () => {
+      const { container } = await selectable();
+      const svg = surface(container);
+      const says = () =>
+        [
+          "role",
+          "aria-valuemin",
+          "aria-valuenow",
+          "aria-valuemax",
+          "aria-valuetext",
+        ].map((name) => svg.getAttribute(name));
+      expect(says()).toEqual([
+        "slider",
+        "0",
+        "13",
+        "13",
+        "Dec 1: Sign-ins 7 so far",
+      ]);
+      fireEvent.keyDown(svg, { key: "Home" });
+      expect(says()).toEqual(["slider", "0", "0", "13", "Nov 18: Sign-ins 9"]);
+      // It says what is read itself, so the live region does not.
+      expect(live(container)).toBe("");
+      expect(svg.getAttribute("aria-describedby")).toBeNull();
+    });
+
+    it("draws what is selected on an image where the reader may not change it", async () => {
+      const { container } = await draw({ selected: from(2, 3) });
+      expect(surface(container).getAttribute("role")).toBe("img");
+      expect(surface(container).getAttribute("aria-valuetext")).toBeNull();
+      expect(ground(container)).toEqual([2, 4]);
+      drag(container, 6, 9);
+      click(container, 6);
+      expect(ground(container)).toEqual([2, 4]);
+      expect(fireEvent.keyDown(surface(container), { key: "Escape" })).toBe(
+        true,
+      );
+    });
+
+    it("draws a part of a bucket by its share, and leaves an end out of its own time open", async () => {
+      const { container } = await draw({
+        selected: { start: D(3) + DAY / 2, end: D(5) + DAY / 4 },
+      });
+      const [left, right] = ground(container) as number[];
+      expect(left).toBeCloseTo(3.5, 1);
+      expect(right).toBeCloseTo(5.25, 0);
+      const across = () =>
+        [...container.querySelectorAll(".orz-chart-selection-edge")].filter(
+          (line) => line.getAttribute("x1") === line.getAttribute("x2"),
+        ).length;
+      // A line at each end, each with one of the surface beside it.
+      expect(across()).toBe(4);
+      const past = await draw({ selected: { start: D(3), end: D(40) } });
+      expect(ground(past.container)).toEqual([3, 14]);
+      const lines = past.container.querySelectorAll(
+        ".orz-chart-selection-edge",
+      );
+      expect(
+        [...lines].filter(
+          (line) => line.getAttribute("x1") === line.getAttribute("x2"),
+        ),
+      ).toHaveLength(2);
+      const out = await draw({ selected: { start: D(40), end: D(41) } });
+      expect(ground(out.container)).toBeNull();
+    });
+
+    it("selects samples by the instants it reads each at, written by the first and the last", async () => {
+      const { container, told } = await selectable(null, {
+        data: days().map(({ start, signIns }) => ({ start, signIns })),
+        series: [{ key: "signIns", label: "Sign-ins", mark: "line" }],
+      });
+      // Fourteen samples stand on thirteen gaps.
+      const line = container.querySelector("[data-slot=chart-grid-line]");
+      const left = Number(line?.getAttribute("x1"));
+      const gap = (Number(line?.getAttribute("x2")) - left) / 13;
+      press(container, 0, { clientX: left + 2 * gap });
+      go(container, 0, { clientX: left + 4 * gap });
+      expect(readout(container)?.textContent).toBe(
+        "Nov 20, 12:00 AM – Nov 22, 12:00 AM",
+      );
+      lift(container, 0, { clientX: left + 4 * gap });
+      expect(told).toEqual([{ start: D(1) + DAY / 2, end: D(4) + DAY / 2 }]);
+    });
+
+    it("is an image on a lone sample, which has no length to select", async () => {
+      const { container } = await selectable(null, {
+        data: [{ start: TODAY, signIns: 4 }],
+        series: [{ key: "signIns", label: "Sign-ins", mark: "line" }],
+      });
+      expect(surface(container).getAttribute("role")).toBe("img");
+    });
+
+    it("takes the app's words", async () => {
+      const { container } = await selectable(null, {
+        labels: {
+          selected: (span) => `Chosen: ${span}`,
+          cleared: "None chosen",
+        },
+      });
+      click(container, 0);
+      expect(live(container)).toBe("Chosen: Nov 18");
+      click(container, 0);
+      expect(live(container)).toBe("None chosen");
+    });
+
+    it("frames it over the series, on the ground the themes hold them on", async () => {
+      const { container } = await draw({ selected: from(2, 3) });
+      const part = (selector: string, property: string) =>
+        partCascaded(container.querySelector(selector) as Element, property);
+      expect(part(".orz-chart-selection", "fill")).toBe(
+        "var(--orz-chart-selection)",
+      );
+      expect(part(".orz-chart-selection-edge:not([data-halo])", "stroke")).toBe(
+        "var(--orz-color-current-ring)",
+      );
+      expect(part(".orz-chart-selection-edge[data-halo]", "stroke")).toBe(
+        SURFACE,
+      );
+      const order = [
+        ...container.querySelectorAll(
+          ".orz-chart-selection, .orz-chart-bar, .orz-chart-selection-edge",
+        ),
+      ].map((el) => el.getAttribute("class"));
+      expect(order[0]).toBe("orz-chart-selection");
+      expect(order.at(-1)).toBe("orz-chart-selection-edge");
+    });
+  });
+
   describe("empty and loading", () => {
     it("writes the empty words over the 0 line where there are no rows, and takes no focus", async () => {
       const { container } = render(

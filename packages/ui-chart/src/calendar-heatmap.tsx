@@ -3,7 +3,12 @@ import "#look/chart.css";
 import "#base/calendar-heatmap.css";
 import "#look/calendar-heatmap.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
-import { formatTimestamp } from "@orz/ui/components/timestamp";
+import {
+  formatTimestamp,
+  formatTimestampRange,
+  type TimestampValue,
+  useTimestampOptions,
+} from "@orz/ui/components/timestamp";
 import { windowOf } from "@orz/ui/lib/other-window";
 import { mergeRefs } from "@orz/ui/lib/utils";
 import { slotOf } from "@orz/ui/names";
@@ -16,16 +21,33 @@ import {
   weekStartOf,
 } from "./lib/calendar.ts";
 import { seriesColor } from "./lib/color.ts";
-import { defaultValueWriter, VALUE_LABELS, valueText } from "./lib/format.ts";
+import { edgeOf, outline, pathOf } from "./lib/contour.ts";
+import { daySpans } from "./lib/days.ts";
+import {
+  defaultValueWriter,
+  SELECTION_LABELS,
+  VALUE_LABELS,
+  valueText,
+} from "./lib/format.ts";
 import { levelBounds, levelOf, levelRanges, shadeOf } from "./lib/levels.ts";
+import { type SpanSelection, selectionText, useSelection } from "./lib/link.ts";
 import { keyTarget, useEscape, useReading } from "./lib/reading.tsx";
-import { READOUT_EDGE, ReadoutBox, roomAbove } from "./lib/readout.tsx";
+import {
+  READOUT_EDGE,
+  ReadoutBox,
+  ReadoutSpan,
+  roomAbove,
+} from "./lib/readout.tsx";
+import { HOLD_SLOP_PX, type Point, useSelecting } from "./lib/selecting.ts";
+import { overlap, rowsIn, type Span, spanOf, wholeOf } from "./lib/spans.ts";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import { useSteadyOptions } from "./lib/time-options.ts";
-import type { Weekday } from "./lib/time-ticks.ts";
+import { DAY, type Weekday } from "./lib/time-ticks.ts";
 import type { Named, RootProps, SeriesColor } from "./lib/types.ts";
 import { partClass } from "./names.ts";
 
+export type { SpanSelection } from "./lib/link.ts";
+export type { TimeSpan } from "./lib/spans.ts";
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
 export interface CalendarDay {
@@ -34,6 +56,13 @@ export interface CalendarDay {
   count: number | null;
   /** The day is still counting: today. */
   partial?: boolean;
+  /**
+   * The day's first instant and the next day's, for what is selected on the heatmap and drawn on it,
+   * both or neither. By default its midnights where the reader is; given where the server counted
+   * its days in another zone. The date written stays `date`.
+   */
+  start?: TimestampValue;
+  end?: TimestampValue;
 }
 
 export interface CalendarHeatmapLabels {
@@ -43,10 +72,19 @@ export interface CalendarHeatmapLabels {
   missing: string;
   /** The table's header over the dates. Default `Date`. */
   date: string;
+  /** Said to a screen reader as days are selected. Default `` (span) => `Selected ${span}` ``. */
+  selected: (span: string) => string;
+  /** The same as they are cleared. Default `Selection cleared`. */
+  cleared: string;
 }
 
+/**
+ * With `onSelectedChange` a reader selects days on the heatmap, by a drag, a click, a tap or the keys,
+ * and the focus lands on a slider in place of an image. A finger drawn across still scrolls the weeks.
+ */
 export type CalendarHeatmapProps = RootProps &
-  Named & {
+  Named &
+  SpanSelection & {
     /** Consecutive days, earliest first: a year, as a rule. */
     data: readonly CalendarDay[];
     /** The table's header over the counts, such as "Sign-ins". */
@@ -75,6 +113,8 @@ export const CELL_MIN_REM = 0.75;
 export const CELL_MAX_REM = 1.125;
 /** The weekdays' column: their short names, and the room between them and the cells. */
 const LABELS_REM = 2.5;
+/** What is between two cells. */
+const GAP = 2;
 /** How far the readout stands from the day read. */
 const READOUT_GAP = 6;
 
@@ -107,6 +147,8 @@ export function CalendarHeatmap({
   weekStart,
   active,
   onActiveChange,
+  selected: given,
+  onSelectedChange,
   loading = false,
   empty,
   labels: wording,
@@ -117,7 +159,12 @@ export function CalendarHeatmap({
 }: CalendarHeatmapProps) {
   // The dates are the server's, read at midnight UTC so none moves.
   const options = useSteadyOptions("UTC");
-  const labels = { ...VALUE_LABELS, date: "Date", ...wording };
+  const labels = {
+    ...VALUE_LABELS,
+    ...SELECTION_LABELS,
+    date: "Date",
+    ...wording,
+  };
   const { partial: partialText, missing: missingText, date: dateText } = labels;
   const id = React.useId().replace(/[^\w-]/g, "");
   const liveId = `${id}-live`;
@@ -168,8 +215,85 @@ export function CalendarHeatmap({
 
   const reading = useReading({ active, onActiveChange, count });
   const { index, via } = reading;
+
+  // Each day's own time, worked out only where something may be selected in it.
+  const { timeZone } = useTimestampOptions();
+  const timed = onSelectedChange !== undefined || given !== undefined;
+  const spans = React.useMemo(() => {
+    if (!timed) return [];
+    const own = data.map(({ start, end }) =>
+      start === undefined || end === undefined ? null : spanOf({ start, end }),
+    );
+    const here = own.includes(null) ? daySpans(dates, timeZone) : [];
+    return own.map((span, i) => span ?? (here[i] as Span));
+  }, [timed, data, dates, timeZone]);
+  const selection = useSelection(
+    { selected: given, onSelectedChange } as SpanSelection,
+    wholeOf(spans) !== null,
+  );
+  const { draft, selectable } = selection;
+  const shown = draft ?? selection.selected;
+  const spanText = (span: Span) => {
+    const [first, last] = rowsIn(span, spans) ?? [];
+    if (first === undefined || last === undefined) return "";
+    return formatTimestampRange(
+      at(dates[first] as string),
+      Date.parse(at(dates[last] as string)) + DAY,
+      "date",
+      options,
+    );
+  };
+
+  // What of the grid is in sight: the weekdays' column stands over the weeks that scroll under it.
+  const inSight = () => {
+    const el = scrollerRef.current;
+    const names =
+      gridRef.current?.querySelector<HTMLElement>("[data-weekdays]");
+    if (!el || !names) return null;
+    return {
+      el,
+      left: names.getBoundingClientRect().right,
+      right: el.getBoundingClientRect().right,
+    };
+  };
+  /** The day a point is on, half the gap round it with it; `near`, the nearest one in sight. */
+  const dayOn = ({ clientX, clientY }: Point, near: boolean) => {
+    const first = gridRef.current?.querySelector<HTMLElement>("[data-index]");
+    const sight = inSight();
+    if (!first || !sight) return null;
+    const box = first.getBoundingClientRect();
+    const unit = box.width + GAP;
+    const hidden = clientX < sight.left || clientX > sight.right;
+    const x = Math.min(sight.right - GAP, Math.max(sight.left + GAP, clientX));
+    const column = Math.floor((x - box.left + GAP / 2) / unit);
+    const row =
+      Math.floor((clientY - box.top + GAP / 2) / unit) +
+      (grid.cells[0]?.row ?? 0);
+    const day = column * 7 + Math.min(6, Math.max(0, row)) - grid.offset;
+    if (!near && (hidden || row < 0 || row > 6 || day < 0 || day >= count))
+      return null;
+    return Math.min(count - 1, Math.max(0, day));
+  };
+  const cellAt = ({ target }: Point) => {
+    const cell = (target as Element | null)?.closest?.("[data-index]");
+    return cell ? Number(cell.getAttribute("data-index")) : null;
+  };
+  const selecting = useSelecting({
+    selection,
+    spans,
+    layout: "weeks",
+    reading,
+    rowAt: cellAt,
+    rowNear: (point) => dayOn(point, true),
+    ref: gridRef,
+    scroller: inSight,
+  });
+  /** Where a finger came down, which has scrolled the weeks once it is far from there. */
+  const pressed = React.useRef<{ x: number; y: number } | null>(null);
+
   // Nothing read, Escape is the page's: a dialog's to close.
   useEscape(scrollerRef, () => {
+    if (selecting?.escape()) return true;
     if (index === null) return false;
     reading.read(null, "keys");
     return true;
@@ -195,7 +319,7 @@ export function CalendarHeatmap({
     top: number;
   } | null>(null);
   const [scrolled, setScrolled] = React.useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: placed again as the weeks scroll
+  // biome-ignore lint/correctness/useExhaustiveDependencies: placed again as the weeks scroll, and as what it says is of another width
   React.useLayoutEffect(() => {
     const root = rootRef.current;
     const cell =
@@ -224,7 +348,7 @@ export function CalendarHeatmap({
             ? edge
             : rect.bottom - box.top + READOUT_GAP,
     });
-  }, [index, scrolled, via]);
+  }, [index, scrolled, via, draft]);
   // A month whose name the weekdays' column would cut is not named until it is scrolled clear:
   // its last letters beside the weekdays would read as a word of their own. Told again as the
   // heatmap widens or narrows, which draws nothing here.
@@ -267,16 +391,53 @@ export function CalendarHeatmap({
       scroller.scrollLeft += rect.right - view.right;
   }, [index, via]);
 
-  const cellAt = (event: React.PointerEvent) => {
-    const cell = (event.target as Element).closest?.("[data-index]");
-    return cell ? Number(cell.getAttribute("data-index")) : null;
+  // What is selected, on the grid's own lines: in days from its first cell.
+  const whole = wholeOf(spans);
+  const drawnSpan = shown && whole && overlap(shown, whole);
+  const [from, to] = (drawnSpan && rowsIn(drawnSpan, spans)) ?? [];
+  /** How far through a day an instant is, from 0 at its start to 1 at its end. */
+  const through = (time: number, day: number) => {
+    const [start, end] = spans[day] as Span;
+    return Math.min(1, Math.max(0, (time - start) / (end - start)));
   };
+  let shapes: ReturnType<typeof outline> = [];
+  const rests: { day: number; top: number; height: number }[] = [];
+  if (drawnSpan && from !== undefined && to !== undefined) {
+    const begins = through(drawnSpan[0], from);
+    const ends = through(drawnSpan[1], to);
+    shapes = outline(grid.offset + from + begins, grid.offset + to + ends);
+    if (begins > 0) rests.push({ day: from, top: 0, height: begins });
+    if (ends < 1) rests.push({ day: to, top: ends, height: 1 - ends });
+  }
+  const contour = edgeOf(
+    shapes,
+    drawnSpan?.[0] === shown?.[0],
+    drawnSpan?.[1] === shown?.[1],
+  );
   const drawn = count > 0;
   const fill = seriesColor(color ?? 1, 0);
-  const live =
-    index === null || data[index] === undefined
+  const dayText = (day: CalendarDay | undefined) =>
+    day === undefined ? "" : `${when(day)}: ${label} ${text(day)}`;
+  // A slider says itself what is read, and the live region what is selected.
+  const live = selectable
+    ? selectionText(selection, spanText, labels)
+    : index === null
       ? ""
-      : `${when(data[index])}: ${label} ${text(data[index])}`;
+      : dayText(data[index]);
+  const now = index ?? count - 1;
+  const surface = {
+    "aria-label": ariaLabel,
+    "aria-labelledby": labelledBy,
+    ...(selectable
+      ? {
+          role: "slider",
+          "aria-valuemin": 0,
+          "aria-valuemax": count - 1,
+          "aria-valuenow": now,
+          "aria-valuetext": dayText(data[now]),
+        }
+      : { role: "img", "aria-describedby": liveId }),
+  };
   // Kept from one day read to the next: a year is over a thousand elements.
   const table = React.useMemo(
     () => (
@@ -312,35 +473,38 @@ export function CalendarHeatmap({
     >
       <div>
         {/* Reversed, a scroller starts at its end: the latest weeks show first, with no script. */}
-        {/* The image the keys read on, and the box its focus ring goes around: the grid in it
-            may be wider than what shows, and its weekdays' column would cover a ring inside. */}
+        {/* The image, or the slider, the keys read on, and the box its focus ring goes around: the
+            grid in it may be wider than what shows, and its weekdays' column would cover a ring
+            inside. */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: `surface` says what it is */}
         <div
           ref={scrollerRef}
           data-slot={slotOf("calendar-heatmap-scroller")}
-          role="img"
+          {...surface}
           tabIndex={drawn ? 0 : undefined}
-          aria-label={ariaLabel}
-          aria-labelledby={labelledBy}
-          aria-describedby={liveId}
           data-reading={via ?? undefined}
+          data-frames={timed ? "" : undefined}
           className={partClass("calendar-heatmap-scroller")}
           // As wide as the weekdays and a whole number of the narrowest weeks: scrolled to its
           // end, the earliest week in sight starts clear of the weekdays, where a week cut by
           // them would show a sliver beside their names.
           style={{
-            width: `calc(${LABELS_REM}rem + round(down, 100% - ${LABELS_REM}rem, ${CELL_MIN_REM}rem + 2px))`,
+            width: timed
+              ? `calc(${LABELS_REM}rem + round(down, 100% - ${LABELS_REM}rem - ${GAP}px, ${CELL_MIN_REM}rem + ${GAP}px) + ${GAP}px)`
+              : `calc(${LABELS_REM}rem + round(down, 100% - ${LABELS_REM}rem, ${CELL_MIN_REM}rem + ${GAP}px))`,
           }}
           onScroll={() => {
             nameMonths();
             if (index !== null) setScrolled((n) => n + 1);
           }}
           onKeyDown={(event) => {
-            if (!drawn) return;
+            if (!drawn || selecting?.keyDown(event)) return;
             const next = keyTarget(event.key, index, count, "weeks");
             if (next === undefined) return;
             event.preventDefault();
             reading.read(next, "keys");
           }}
+          onKeyUp={selecting?.settle}
           onFocus={(event) => {
             if (
               !drawn ||
@@ -353,6 +517,7 @@ export function CalendarHeatmap({
               reading.read(count - 1, "keys");
           }}
           onBlur={() => {
+            selecting?.settle();
             if (via === "keys") reading.read(null, "keys");
           }}
         >
@@ -395,13 +560,20 @@ export function CalendarHeatmap({
                 gridTemplateRows: "1lh repeat(7, auto)",
                 width: `clamp(${width(CELL_MIN_REM)}, 100%, ${width(CELL_MAX_REM)})`,
               }}
+              onPointerDown={(event) => {
+                if (event.pointerType === "touch")
+                  pressed.current = { x: event.clientX, y: event.clientY };
+                else selecting?.press(event, dayOn(event, false));
+              }}
               onPointerMove={(event) => {
-                if (event.pointerType === "touch") return;
+                if (event.pointerType === "touch" || selecting?.dragging())
+                  return;
                 const cell = cellAt(event);
                 if (cell !== null) reading.read(cell, "pointer");
                 else if (via === "pointer") reading.read(null, "pointer");
               }}
               onPointerLeave={(event) => {
+                if (selecting?.dragging()) return;
                 if (event.pointerType !== "touch" && via === "pointer") {
                   reading.read(null, "pointer");
                 }
@@ -412,6 +584,17 @@ export function CalendarHeatmap({
                 const cell = cellAt(event);
                 if (cell === null) {
                   if (via === "touch") reading.read(null, "touch");
+                  return;
+                }
+                if (selecting) {
+                  const { x, y } = pressed.current ?? {
+                    x: event.clientX,
+                    y: event.clientY,
+                  };
+                  const far = Math.hypot(event.clientX - x, event.clientY - y);
+                  if (far > HOLD_SLOP_PX) return;
+                  const held = selecting.tap(cell, false);
+                  reading.read(held ? cell : null, "touch");
                   return;
                 }
                 reading.read(
@@ -454,6 +637,23 @@ export function CalendarHeatmap({
                   {monthName.format(Date.parse(at(month.date)))}
                 </span>
               ))}
+              {shapes.length > 0 && (
+                <svg
+                  aria-hidden
+                  data-slot={slotOf("calendar-heatmap-marks")}
+                  data-under=""
+                  className={partClass("calendar-heatmap-marks")}
+                  viewBox={`0 0 ${weeks} 7`}
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    data-slot={slotOf("calendar-heatmap-selection")}
+                    d={pathOf(shapes)}
+                    fill="none"
+                    className={partClass("calendar-heatmap-selection")}
+                  />
+                </svg>
+              )}
               {data.map((day, i) => {
                 const cell = grid.cells[i];
                 const level = levelOf(day.count, bounds);
@@ -473,6 +673,44 @@ export function CalendarHeatmap({
                   />
                 );
               })}
+              {rests.map(({ day, top, height }) => {
+                const { column = 0, row = 0 } = grid.cells[day] ?? {};
+                return (
+                  <span
+                    key={top === 0 ? "before" : "after"}
+                    aria-hidden
+                    data-slot={slotOf("calendar-heatmap-rest")}
+                    className={partClass("calendar-heatmap-rest")}
+                    style={{
+                      // Both lines of each: out of the flow, one with no end runs to the grid's own.
+                      gridColumn: `${column + 2} / ${column + 3}`,
+                      gridRow: `${row + 2} / ${row + 3}`,
+                      top: `${top * 100}%`,
+                      height: `${height * 100}%`,
+                    }}
+                  />
+                );
+              })}
+              {shapes.length > 0 && (
+                <svg
+                  aria-hidden
+                  data-slot={slotOf("calendar-heatmap-marks")}
+                  className={partClass("calendar-heatmap-marks")}
+                  viewBox={`0 0 ${weeks} 7`}
+                  preserveAspectRatio="none"
+                >
+                  {[true, false].map((halo) => (
+                    <path
+                      key={String(halo)}
+                      data-slot={slotOf("calendar-heatmap-selection-edge")}
+                      data-halo={halo ? "" : undefined}
+                      d={contour}
+                      fill="none"
+                      className={partClass("calendar-heatmap-selection-edge")}
+                    />
+                  ))}
+                </svg>
+              )}
             </div>
           )}
         </div>
@@ -512,18 +750,24 @@ export function CalendarHeatmap({
             visibility: placed ? undefined : "hidden",
           }}
         >
-          <span
-            data-slot={slotOf("chart-readout-when")}
-            className={partClass("chart-readout-when")}
-          >
-            {when(data[index])}
-          </span>{" "}
-          <span
-            data-slot={slotOf("chart-readout-value")}
-            className={partClass("chart-readout-value")}
-          >
-            {text(data[index])}
-          </span>
+          {draft === null ? (
+            <>
+              <span
+                data-slot={slotOf("chart-readout-when")}
+                className={partClass("chart-readout-when")}
+              >
+                {when(data[index])}
+              </span>{" "}
+              <span
+                data-slot={slotOf("chart-readout-value")}
+                className={partClass("chart-readout-value")}
+              >
+                {text(data[index])}
+              </span>
+            </>
+          ) : (
+            <ReadoutSpan>{spanText(draft)}</ReadoutSpan>
+          )}
         </ReadoutBox>
       )}
       {table}

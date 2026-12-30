@@ -1,6 +1,10 @@
 import { describe, expectTypeOf, it } from "vitest";
 import type { Named, NumericKeys, StringKeys } from "../src/lib/types.ts";
-import type { TimeChartProps, TimeChartSeries } from "../src/time-chart.tsx";
+import type {
+  TimeChartProps,
+  TimeChartSeries,
+  TimeSpan,
+} from "../src/time-chart.tsx";
 
 type Row = {
   start: string;
@@ -69,6 +73,36 @@ describe("a chart's series", () => {
     expectTypeOf(write).toExtend<
       NonNullable<TimeChartProps<Row>["formatValue"]>
     >();
+  });
+});
+
+describe("a chart's selection", () => {
+  type Common = Pick<
+    TimeChartProps<Row> & { "aria-label": string },
+    "aria-label" | "data" | "series"
+  >;
+  const common: Common = { "aria-label": "A", data: [], series: [] };
+  const onSelectedChange = (_: TimeSpan<number> | null) => {};
+
+  it("goes with what hears of its changes, `null` for none", () => {
+    const both = { ...common, selected: null, onSelectedChange };
+    expectTypeOf(both).toExtend<TimeChartProps<Row>>();
+    expectTypeOf({
+      ...common,
+      selected: { start: new Date(), end: "2026-12-01" },
+    }).toExtend<TimeChartProps<Row>>();
+    expectTypeOf(common).toExtend<TimeChartProps<Row>>();
+  });
+
+  it("is asked for where the reader may change it", () => {
+    expectTypeOf({ ...common, onSelectedChange }).not.toExtend<
+      TimeChartProps<Row>
+    >();
+    expectTypeOf({
+      ...common,
+      selected: undefined,
+      onSelectedChange,
+    }).not.toExtend<TimeChartProps<Row>>();
   });
 });
 

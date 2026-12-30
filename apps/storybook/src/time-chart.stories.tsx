@@ -45,8 +45,14 @@ type Row = TimeChartRow &
     >
   >;
 
-/** The charts here are named by `aria-label`, which a story of several gives each. */
-type Props = Extract<TimeChartProps<Row>, { "aria-label": string }>;
+/**
+ * The charts here are named by `aria-label`, which a story of several gives each, and hold what is
+ * read and selected themselves: Storybook's types take one of a union's shapes.
+ */
+type Props = Extract<
+  TimeChartProps<Row>,
+  { "aria-label": string; link?: undefined; onSelectedChange?: undefined }
+>;
 
 /**
  * The fixtures count their days at midnight UTC, so the charts read them in UTC, and from the

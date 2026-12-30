@@ -1,6 +1,6 @@
 import { TimestampProvider } from "@orz/ui/components/timestamp";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FakeResizeObserver } from "../../ui/test/fake-resize-observer.ts";
 import { partCascaded } from "../../ui/test/part-css.ts";
@@ -266,6 +266,331 @@ describe("CalendarHeatmap", () => {
     expect(
       container.querySelector(`#${target.getAttribute("aria-describedby")}`),
     ).not.toBeNull();
+  });
+
+  describe("selecting", () => {
+    const D = (i: number) =>
+      Date.parse(`${TWO_WEEKS[i]?.date ?? "2026-12-02"}T00:00:00Z`);
+    /** From day `i`'s midnight to the one after day `j`. */
+    const from = (i: number, j = i) => ({ start: D(i), end: D(j + 1) });
+
+    /**
+     * Lays the grid out as a browser does: days of 12px with 2px between, from 40px across and 20px
+     * down, in a scroller `width` px wide.
+     */
+    function laidOut(width = 400) {
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect",
+      ).mockImplementation(function (this: HTMLElement) {
+        if (this.matches("[data-weekdays]")) return new DOMRect(0, 0, 38, 16);
+        if (this.matches(".orz-calendar-heatmap-scroller"))
+          return new DOMRect(0, 0, width, 118);
+        const scrolled = this.closest(".orz-calendar-heatmap-scroller");
+        const [column, row] = [this.style.gridColumn, this.style.gridRow].map(
+          (line) => Number.parseInt(line, 10),
+        ) as [number, number];
+        return new DOMRect(
+          40 + (column - 2) * 14 - (scrolled?.scrollLeft ?? 0),
+          20 + (row - 2) * 14,
+          12,
+          12,
+        );
+      });
+    }
+
+    /** A heatmap that keeps what is selected on it, as an app does, and each time it was told. */
+    function selectable(
+      first: CalendarHeatmapProps["selected"] = null,
+      props: Partial<CalendarHeatmapProps> = {},
+    ) {
+      laidOut();
+      const told: unknown[] = [];
+      function App() {
+        const [selected, setSelected] = useState(first);
+        return inEnglish(
+          <CalendarHeatmap
+            aria-label="Sign-ins a day"
+            data={TWO_WEEKS}
+            label="Sign-ins"
+            weekStart={1}
+            {...(props as object)}
+            selected={selected}
+            onSelectedChange={(next) => {
+              told.push(next);
+              setSelected(next);
+            }}
+          />,
+        );
+      }
+      return { ...render(<App />), told };
+    }
+
+    const at = (container: HTMLElement, i: number, more: object = {}) => {
+      const { x, y } = cell(container, i).getBoundingClientRect();
+      return {
+        isPrimary: true,
+        pointerId: 1,
+        button: 0,
+        pointerType: "mouse",
+        clientX: x + 6,
+        clientY: y + 6,
+        ...more,
+      };
+    };
+    const press = (container: HTMLElement, i: number, more?: object) =>
+      fireEvent.pointerDown(cell(container, i), at(container, i, more));
+    const go = (container: HTMLElement, i: number, more?: object) =>
+      fireEvent.pointerMove(cell(container, i), at(container, i, more));
+    const lift = (container: HTMLElement, i: number, more?: object) =>
+      fireEvent.pointerUp(cell(container, i), at(container, i, more));
+    function click(container: HTMLElement, i: number, more?: object) {
+      press(container, i, more);
+      lift(container, i, more);
+    }
+    const line = (container: HTMLElement) =>
+      container
+        .querySelector(".orz-calendar-heatmap-selection-edge:not([data-halo])")
+        ?.getAttribute("d");
+    const slider = (container: HTMLElement) =>
+      container.querySelector("[role=slider]") as HTMLElement;
+
+    it("selects the day clicked, and clears it on the same click again", () => {
+      const { container, told } = selectable();
+      click(container, 5);
+      expect(told).toEqual([from(5)]);
+      // Monday, the top of the second week.
+      expect(line(container)).toBe("M1,0L2,0L2,1L1,1Z");
+      expect(live(container)).toBe("Selected Nov 23");
+      click(container, 5);
+      expect(told).toEqual([from(5), null]);
+      expect(line(container)).toBeUndefined();
+      expect(live(container)).toBe("Selection cleared");
+    });
+
+    it("selects the days a drag goes over, one shape over the weeks, telling the app once let go", () => {
+      const { container, told } = selectable();
+      press(container, 3);
+      go(container, 7);
+      expect(told).toEqual([]);
+      // Saturday to the next Wednesday: two weeks that do not meet.
+      expect(line(container)).toBe("M0,5L1,5L1,7L0,7ZM1,0L2,0L2,3L1,3Z");
+      expect(
+        container.querySelector("[data-slot=chart-readout]")?.textContent,
+      ).toBe("Nov 21 – 25");
+      lift(container, 7);
+      expect(told).toEqual([from(3, 7)]);
+      expect(
+        container.querySelector("[data-slot=chart-readout]")?.textContent,
+      ).toBe("Nov 25 40");
+    });
+
+    it("stops at the days in sight where the drag leaves them", () => {
+      const { container, told } = selectable();
+      press(container, 6);
+      fireEvent.pointerMove(window, {
+        ...at(container, 6),
+        clientX: 900,
+        clientY: 900,
+      });
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: 900, clientY: 900 });
+      expect(told).toEqual([from(6, 13)]);
+      expect(container.querySelector("[data-slot=chart-readout]")).toBeNull();
+    });
+
+    it("begins a drag from the gap between two days, where a click selects and clears nothing", () => {
+      const { container, told } = selectable(from(2));
+      const grid = cell(container, 0).parentElement as HTMLElement;
+      const gap = at(container, 5, { clientX: 40 + 14 + 12.5 });
+      fireEvent.pointerDown(grid, gap);
+      fireEvent.pointerUp(grid, gap);
+      expect(told).toEqual([]);
+      fireEvent.pointerDown(grid, gap);
+      go(container, 7);
+      lift(container, 7);
+      expect(told).toEqual([from(5, 7)]);
+      // Above the days, and before the first of them, no drag begins.
+      for (const off of [{ clientY: 8 }, { clientX: 44, clientY: 26 }]) {
+        fireEvent.pointerDown(grid, { ...gap, ...off });
+        go(container, 7);
+        lift(container, 7);
+      }
+      expect(told).toHaveLength(1);
+    });
+
+    it("scrolls the weeks once a drag has rested 250ms by either end", () => {
+      laidOut();
+      const frames: FrameRequestCallback[] = [];
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((step) =>
+        frames.push(step),
+      );
+      const frame = (time: number) =>
+        act(() => {
+          for (const step of frames.splice(0)) step(time);
+        });
+      const { container, told } = selectable(null, {
+        data: days(Array(200).fill(2)),
+      });
+      const scroller = slider(container);
+      // Read from its end, a browser counts it down from 0, which happy-dom does not.
+      Object.defineProperty(scroller, "scrollLeft", {
+        value: 0,
+        writable: true,
+      });
+      press(container, 150);
+      const by = { clientX: 45 };
+      go(container, 150, by);
+      frame(1000);
+      frame(1240);
+      expect(scroller.scrollLeft).toBe(0);
+      frame(1250);
+      expect(scroller.scrollLeft).toBeLessThan(0);
+      const before = scroller.scrollLeft;
+      frame(1266);
+      expect(scroller.scrollLeft).toBeLessThan(before);
+      // Away from the end it stops, and lets go of the day under it by now.
+      go(container, 150, { clientX: 200 });
+      frame(1282);
+      expect(frames).toHaveLength(0);
+      lift(container, 150, { clientX: 200 });
+      frame(1300);
+      expect(told).toHaveLength(1);
+    });
+
+    it("selects by a tap, reading the day as well, and lets go of both on the same tap again", () => {
+      const { container, told } = selectable();
+      const finger = { pointerType: "touch" };
+      click(container, 3, finger);
+      expect(told).toEqual([from(3)]);
+      expect(cell(container, 3).dataset.active).toBe("touch");
+      click(container, 3, finger);
+      expect(told).toEqual([from(3), null]);
+      expect(cell(container, 3).dataset.active).toBeUndefined();
+      // A finger drawn across scrolls the weeks, whatever it is let go over.
+      press(container, 3, finger);
+      lift(container, 9, finger);
+      expect(told).toHaveLength(2);
+    });
+
+    it("selects by the keys with Shift, a week or a day at a time", () => {
+      const { container, told } = selectable();
+      const target = slider(container);
+      fireEvent.keyDown(target, { key: "End" });
+      fireEvent.keyDown(target, { key: "ArrowLeft", shiftKey: true });
+      fireEvent.keyDown(target, { key: "ArrowUp", shiftKey: true });
+      fireEvent.keyUp(target, { key: "ArrowUp", shiftKey: true });
+      expect(told).toEqual([from(5, 13)]);
+      fireEvent.keyDown(target, { key: "Escape" });
+      expect(told).toEqual([from(5, 13), null]);
+      fireEvent.keyDown(target, { key: "Enter" });
+      expect(told.at(-1)).toEqual(from(5));
+    });
+
+    it("cuts a day it takes a part of at its hours, from the top down, and thins the rest", () => {
+      const HOUR = 3_600_000;
+      const { container } = draw({
+        selected: { start: D(6) + 8 * HOUR, end: D(6) + 20 * HOUR },
+      });
+      // Tuesday, from a third of it to five sixths.
+      expect(line(container)).toBe("M1,1.3333L2,1.3333L2,1.8333L1,1.8333Z");
+      const rests = [
+        ...container.querySelectorAll<HTMLElement>(
+          ".orz-calendar-heatmap-rest",
+        ),
+      ].map(({ style }) => [
+        style.gridColumn,
+        style.gridRow,
+        Number.parseFloat(style.top).toFixed(1),
+        Number.parseFloat(style.height).toFixed(1),
+      ]);
+      expect(rests).toEqual([
+        ["3 / 4", "3 / 4", "0.0", "33.3"],
+        ["3 / 4", "3 / 4", "83.3", "16.7"],
+      ]);
+    });
+
+    it("leaves the line open where what is selected goes on out of its days", () => {
+      const { container } = draw({
+        selected: { start: D(12), end: D(0) + 40 * 86_400_000 },
+      });
+      expect(line(container)).toBe("M2,2L2,0L3,0L3,2");
+    });
+
+    it("draws nothing where none of its days is selected", () => {
+      const { container } = draw({
+        selected: {
+          start: D(0) + 40 * 86_400_000,
+          end: D(0) + 41 * 86_400_000,
+        },
+      });
+      expect(line(container)).toBeUndefined();
+      expect(image(container)).not.toBeNull();
+    });
+
+    it("counts a day from the reader's own midnights, or from those the app gives", () => {
+      laidOut();
+      const told: unknown[] = [];
+      const inTokyo = (data: CalendarDay[]) =>
+        render(
+          <TimestampProvider locale="en-US" timeZone="Asia/Tokyo" now={NOW}>
+            <CalendarHeatmap
+              aria-label="Sign-ins a day"
+              data={data}
+              label="Sign-ins"
+              weekStart={1}
+              selected={null}
+              onSelectedChange={(next) => told.push(next)}
+            />
+          </TimestampProvider>,
+        ).container;
+      click(inTokyo(TWO_WEEKS), 5);
+      const nine = 9 * 3_600_000;
+      expect(told).toEqual([{ start: D(5) - nine, end: D(6) - nine }]);
+      click(
+        inTokyo(
+          TWO_WEEKS.map((day, i) => ({ ...day, start: D(i), end: D(i + 1) })),
+        ),
+        5,
+      );
+      expect(told.at(-1)).toEqual(from(5));
+      // One of the two says nothing.
+      click(inTokyo(TWO_WEEKS.map((day, i) => ({ ...day, start: D(i) }))), 5);
+      expect(told.at(-1)).toEqual({ start: D(5) - nine, end: D(6) - nine });
+    });
+
+    it("is a slider on the day read, or on the last where none is", () => {
+      const { container } = selectable();
+      const target = slider(container);
+      expect(target.getAttribute("aria-valuenow")).toBe("13");
+      expect(target.getAttribute("aria-valuetext")).toBe(
+        "Dec 1: Sign-ins 4 so far",
+      );
+      fireEvent.keyDown(target, { key: "Home" });
+      expect(target.getAttribute("aria-valuenow")).toBe("0");
+      expect(target.getAttribute("aria-valuetext")).toBe("Nov 18: Sign-ins 1");
+      expect(live(container)).toBe("");
+    });
+
+    it("frames the days over them, on a ground under them", () => {
+      const { container } = draw({ selected: from(2, 3) });
+      const part = (selector: string, property: string) =>
+        partCascaded(container.querySelector(selector) as Element, property);
+      expect(part(".orz-calendar-heatmap-selection", "fill")).toBe(
+        "var(--orz-chart-selection)",
+      );
+      expect(part(".orz-calendar-heatmap-marks[data-under]", "z-index")).toBe(
+        "-1",
+      );
+      expect(
+        part(
+          ".orz-calendar-heatmap-selection-edge:not([data-halo])",
+          "stroke-width",
+        ),
+      ).toBe("2px");
+      expect(
+        part(".orz-calendar-heatmap-selection-edge[data-halo]", "stroke-width"),
+      ).toBe("4px");
+    });
   });
 
   it("writes the empty words where there are no days, and holds the place while they load", () => {

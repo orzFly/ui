@@ -29,6 +29,9 @@ export const CONTRACT = {
   "chart-line-cue": {},
   "chart-dot": {},
   "chart-row-cue": {},
+  // What is selected: its ground, and the line round it, one with a `data-halo` in the surface.
+  "chart-selection": {},
+  "chart-selection-edge": {},
   "chart-hatch": {},
   "chart-bar": {},
   "chart-area": {
@@ -59,6 +62,12 @@ export const CONTRACT = {
   "calendar-heatmap-month": {},
   // Drawn once a day of the year, so it carries no data-slot.
   "calendar-heatmap-cell": {},
+  // What is selected, in an svg laid under the days and another over them: its ground, the line
+  // round it, as a chart's, and over a day it takes a part of, the hours left out.
+  "calendar-heatmap-marks": {},
+  "calendar-heatmap-selection": {},
+  "calendar-heatmap-selection-edge": {},
+  "calendar-heatmap-rest": {},
   // On the charts' own legend and readout.
   "calendar-heatmap-legend": {},
   "calendar-heatmap-readout": {},
@@ -106,6 +115,8 @@ export const LOOK_OF: {
   "chart-line-cue": "chart",
   "chart-dot": "chart",
   "chart-row-cue": "chart",
+  "chart-selection": "chart",
+  "chart-selection-edge": "chart",
   "chart-hatch": "chart",
   "chart-bar": "chart",
   "chart-area": "chart",
@@ -124,6 +135,10 @@ export const LOOK_OF: {
   "calendar-heatmap-weekday": "calendar-heatmap",
   "calendar-heatmap-month": "calendar-heatmap",
   "calendar-heatmap-cell": "calendar-heatmap",
+  "calendar-heatmap-marks": "calendar-heatmap",
+  "calendar-heatmap-selection": "calendar-heatmap",
+  "calendar-heatmap-selection-edge": "calendar-heatmap",
+  "calendar-heatmap-rest": "calendar-heatmap",
   "calendar-heatmap-legend": "calendar-heatmap",
   "calendar-heatmap-readout": "calendar-heatmap",
   "calendar-heatmap-legend-item": "calendar-heatmap",
