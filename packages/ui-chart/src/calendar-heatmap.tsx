@@ -36,7 +36,12 @@ import {
   useLinkedReading,
   useSelection,
 } from "./lib/link.ts";
-import { keyTarget, useEscape, useReading } from "./lib/reading.tsx";
+import {
+  isShortcut,
+  keyTarget,
+  useEscape,
+  useReading,
+} from "./lib/reading.tsx";
 import {
   READOUT_EDGE,
   ReadoutBox,
@@ -543,7 +548,8 @@ export function CalendarHeatmap({
             if (index !== null) setScrolled((n) => n + 1);
           }}
           onKeyDown={(event) => {
-            if (!drawn || selecting?.keyDown(event)) return;
+            if (!drawn || isShortcut(event) || selecting?.keyDown(event))
+              return;
             const next = keyTarget(event.key, index, count, "weeks");
             if (next === undefined) return;
             event.preventDefault();

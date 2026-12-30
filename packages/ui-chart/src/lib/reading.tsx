@@ -59,9 +59,20 @@ function focusVisible(element: Element) {
 }
 
 /**
+ * Whether a key or a press is made with Alt, Ctrl or ⌘ held, and so is the browser's: Alt and ←
+ * goes back a page, Ctrl and Home to its top. Shift is a chart's own, to select with.
+ */
+export const isShortcut = (event: {
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+}) => event.altKey || event.ctrlKey || event.metaKey;
+
+/**
  * Asks `take` at each Escape pressed with the focus in `ref`, and keeps the key from everything
  * else where it returns true. Caught on its way down from the window: a Dialog around the chart
  * hears it on the document in the same phase, and would close before a handler on the chart ran.
+ * With Alt, Ctrl or ⌘ held as well, unlike any other key: the Dialog closes on it all the same.
  */
 export function useEscape(
   ref: React.RefObject<HTMLElement | null>,
@@ -166,7 +177,7 @@ export function useReadingInput<T extends HTMLElement>({
     onPointerCancel: lift,
     onKeyUp: selecting?.settle,
     onKeyDown: (event: React.KeyboardEvent<T>) => {
-      if (selecting?.keyDown(event)) return;
+      if (isShortcut(event) || selecting?.keyDown(event)) return;
       const next = keyTarget(event.key, index, count, layout);
       if (next === undefined) return;
       event.preventDefault();

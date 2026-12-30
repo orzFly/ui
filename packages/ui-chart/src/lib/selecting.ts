@@ -2,7 +2,12 @@ import { edgeScrollBy } from "@orz/ui/lib/edge-scroll";
 import { windowOf } from "@orz/ui/lib/other-window";
 import * as React from "react";
 import type { Selection } from "./link.ts";
-import { type KeyLayout, keyTarget, type Reading } from "./reading.tsx";
+import {
+  isShortcut,
+  type KeyLayout,
+  keyTarget,
+  type Reading,
+} from "./reading.tsx";
 import { across, rowNearTime, type Span, sameSpan } from "./spans.ts";
 
 /** How far a mouse goes before a press on a chart is a drag, as on a list's rows. */
@@ -40,7 +45,7 @@ export interface Selecting {
   press: (event: React.PointerEvent, row: number | null) => void;
   /** A click or a tap on a row, with Shift or without. Whether anything is selected after it. */
   tap: (row: number, extend: boolean) => boolean;
-  /** Whether it took the key. */
+  /** Whether it took the key, one with no Alt, Ctrl or ⌘ held. */
   keyDown: (event: React.KeyboardEvent) => boolean;
   /** A key let go, or the focus gone. */
   settle: () => void;
@@ -151,7 +156,7 @@ export function useSelecting<T extends HTMLElement>(options: {
       press: (event, row) => {
         if (row === null || press.current) return;
         if (!event.isPrimary || event.button !== 0) return;
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (isShortcut(event)) return;
         const { pointerId, shiftKey } = event;
         const touch = event.pointerType === "touch";
         const via = touch ? "touch" : "pointer";
@@ -279,7 +284,6 @@ export function useSelecting<T extends HTMLElement>(options: {
         press.current = me;
       },
       keyDown: (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return false;
         const { selection, spans, reading, layout } = now();
         const { index } = reading;
         const { link, selected } = selection;
