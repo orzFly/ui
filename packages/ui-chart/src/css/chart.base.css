@@ -73,7 +73,12 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
-  :is(.orz-chart-layer, .orz-chart-row-cue, .orz-chart-selection) {
+  :is(
+    .orz-chart-layer,
+    .orz-chart-row-cue,
+    .orz-chart-selection,
+    .orz-chart-day-cue
+  ) {
     pointer-events: none;
   }
 

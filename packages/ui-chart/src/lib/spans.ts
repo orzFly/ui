@@ -8,7 +8,15 @@ export interface TimeSpan<T = TimestampValue> {
   end: T;
 }
 
-/** The same in milliseconds, as the charts reckon with it. */
+/**
+ * What is read: a chart's bucket or sample, with the instant `at` its middle or its own, or a
+ * calendar's day, which has no `at`.
+ */
+export interface ActiveSpan<T = TimestampValue> extends TimeSpan<T> {
+  at?: T;
+}
+
+/** A stretch in milliseconds, as the charts reckon with it. */
 export type Span = readonly [start: number, end: number];
 
 /** A stretch as the charts reckon with it; `null` for none, and for one with no length or no time. */
@@ -18,6 +26,30 @@ export function spanOf(span: TimeSpan | null | undefined): Span | null {
   const end = toTime(span.end);
   return start < end ? [start, end] : null;
 }
+
+/** What is read, in milliseconds; `null` for nothing, and for no time. */
+export function activeOf(
+  active: ActiveSpan | null | undefined,
+): ActiveSpan<number> | null {
+  if (!active) return null;
+  const start = toTime(active.start);
+  const end = toTime(active.end);
+  if (!(start <= end)) return null;
+  return active.at === undefined
+    ? { start, end }
+    : { start, end, at: toTime(active.at) };
+}
+
+export const sameActive = (
+  a: ActiveSpan<number> | null,
+  b: ActiveSpan<number> | null,
+) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.start === b.start &&
+    a.end === b.end &&
+    a.at === b.at);
 
 export const sameSpan = (a: Span | null, b: Span | null) =>
   a === b || (a !== null && b !== null && a[0] === b[0] && a[1] === b[1]);
@@ -76,6 +108,16 @@ export function rowNearTime(time: number, spans: readonly Span[]): number {
     else low = middle + 1;
   }
   return low;
+}
+
+/** The row an instant lies in, `null` where it lies in none. */
+export function rowHolding(
+  time: number,
+  spans: readonly Span[],
+): number | null {
+  const row = rowNearTime(time, spans);
+  const span = spans[row];
+  return span && span[0] <= time && time < span[1] ? row : null;
 }
 
 /** The first and the last row a stretch has any of, `null` where it lies outside them all. */

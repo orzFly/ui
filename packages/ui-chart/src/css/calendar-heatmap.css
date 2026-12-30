@@ -1,7 +1,8 @@
 /* A calendar heatmap's look: days standing on the ground it lies on, with no groove round them. A day,
    and its level's mark in the legend, is drawn by its share of the series' colour mixed into that
    ground (`data-shade`, the shares of `SHADES` in lib/levels.ts): a day of none is a pit in it, and one
-   not known has no share and leaves it bare. The day read (`data-active`) is ringed in the ink. Days on
+   not known has no share and leaves it bare. The day read (`data-active`) is ringed in the ink, and so are
+   the days a longer bucket of a chart beside it runs over, along the gaps round them all. Days on
    their way again (`data-faded`) are at half strength, and the words are as they are.
 
    What is selected keeps its days' colours, which the legend is read by: its ground shows in the gaps
@@ -92,12 +93,17 @@
   .orz-calendar-heatmap-selection {
     fill: var(--orz-chart-selection);
   }
-  .orz-calendar-heatmap-selection-edge {
+  :is(.orz-calendar-heatmap-selection-edge, .orz-calendar-heatmap-days-cue) {
     fill: none;
-    @apply stroke-current-ring;
     stroke-width: 2px;
     vector-effect: non-scaling-stroke;
     shape-rendering: crispEdges;
+  }
+  .orz-calendar-heatmap-selection-edge {
+    @apply stroke-current-ring;
+  }
+  .orz-calendar-heatmap-days-cue {
+    @apply stroke-foreground;
   }
   .orz-calendar-heatmap-selection-edge[data-halo] {
     stroke: var(--orz-chart-surface);
@@ -119,6 +125,9 @@
     }
     .orz-calendar-heatmap-selection-edge[data-halo] {
       stroke: Canvas;
+    }
+    .orz-calendar-heatmap-days-cue {
+      stroke: CanvasText;
     }
     .orz-calendar-heatmap-rest {
       forced-color-adjust: none;

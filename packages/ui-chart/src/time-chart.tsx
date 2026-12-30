@@ -39,7 +39,13 @@ import {
 } from "./lib/grid.tsx";
 import { Hatch } from "./lib/hatch.tsx";
 import { Legend } from "./lib/legend.tsx";
-import { type SpanSelection, selectionText, useSelection } from "./lib/link.ts";
+import {
+  type Held,
+  type SpanSelection,
+  selectionText,
+  useLinkedReading,
+  useSelection,
+} from "./lib/link.ts";
 import { MarksContext } from "./lib/marks-context.ts";
 import { textMeasurer, useFontsLoaded } from "./lib/measure.ts";
 import {
@@ -59,8 +65,21 @@ import {
 import { resolveRows } from "./lib/rows.ts";
 import { niceScale } from "./lib/scale.ts";
 import { type Point, useSelecting } from "./lib/selecting.ts";
-import { SelectionEdge, SelectionGround } from "./lib/span-marks.tsx";
-import { rowSpans, rowsIn, type Span, wholeOf } from "./lib/spans.ts";
+import {
+  DayBand,
+  DayStub,
+  DayWash,
+  SelectionEdge,
+  SelectionGround,
+} from "./lib/span-marks.tsx";
+import {
+  type ActiveSpan,
+  rowHolding,
+  rowSpans,
+  rowsIn,
+  type Span,
+  wholeOf,
+} from "./lib/spans.ts";
 import { type PathSeries, SeriesPaths } from "./lib/step-series.tsx";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import { useSteadyOptions } from "./lib/time-options.ts";
@@ -75,8 +94,8 @@ import type {
 } from "./lib/types.ts";
 import { partClass } from "./names.ts";
 
-export type { SpanSelection } from "./lib/link.ts";
-export type { TimeSpan } from "./lib/spans.ts";
+export type { ChartLink, SpanSelection } from "./lib/link.ts";
+export type { ActiveSpan, TimeSpan } from "./lib/spans.ts";
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
 /** A bucket (with an `end`) or a sample (without), the rows earliest first. */
@@ -154,7 +173,7 @@ const LABELS: TimeChartLabels = {
  */
 export type TimeChartProps<Row extends TimeChartRow> = RootProps &
   Named &
-  SpanSelection & {
+  Held & {
     data: readonly Row[];
     series: readonly (TimeChartSeries<Row> | TimeChartBand<Row>)[];
     /**
@@ -194,11 +213,9 @@ export type TimeChartProps<Row extends TimeChartRow> = RootProps &
       value: number,
       series?: TimeChartSeries<Row> | TimeChartBand<Row>,
     ): string;
-    /** The index of the row read, `null` for none. Given, the reading is the app's. */
-    active?: number | null;
     /**
-     * The row read is to change, by pointer, finger or keys; with `active` given, the chart
-     * only asks, and draws what `active` says.
+     * The row read is to change, by pointer, finger or keys on this chart; with `active` given, the
+     * chart only asks, and draws what `active` says.
      */
     onActiveChange?: (active: number | null) => void;
     /** The data is on its way: rows are drawn faded and `aria-busy`, no rows as a placeholder. */
@@ -246,6 +263,7 @@ export function TimeChart<Row extends TimeChartRow>({
   axisWidth,
   legend,
   formatValue,
+  link,
   active,
   onActiveChange,
   selected: given,
@@ -370,8 +388,38 @@ export function TimeChart<Row extends TimeChartRow>({
   }, [axisKey, fonts, minGiven]);
   const yAxisWidth = axisWidth ?? measuredAxis + LABEL_GAP;
 
-  const reading = useReading({ active, onActiveChange, count });
+  const spans = React.useMemo(
+    () => rowSpans(starts, ends, bucketed),
+    [starts, ends, bucketed],
+  );
+  const selection = useSelection(
+    link,
+    { selected: given, onSelectedChange } as SpanSelection,
+    wholeOf(spans) !== null,
+  );
+  const alone = useReading({ active, onActiveChange, count });
+  const linked = useLinkedReading({
+    selection,
+    count,
+    // Another chart's bucket is read where its middle is; a heatmap's day only in a bucket that
+    // holds all of it, as a day of hours is no one hour's to read.
+    rowOf: ({ start, end, at }) => {
+      const row = rowHolding(at ?? start, spans);
+      return row === null || (at === undefined && end > (spans[row] as Span)[1])
+        ? null
+        : row;
+    },
+    activeAt: (row): ActiveSpan<number> => {
+      const [start, end] = spans[row] as Span;
+      const at = bucketed ? (start + end) / 2 : (starts[row] as number);
+      return { start, end, at };
+    },
+    onActiveChange,
+  });
+  const reading = link ? linked : alone;
   const { index, via } = reading;
+  const pointed = link ? selection.active : null;
+  const day = pointed !== null && pointed.at === undefined ? pointed : null;
   const [geometry, setGeometry] = React.useState<RowGeometry | null>(null);
 
   const zone = React.useMemo(
@@ -389,14 +437,6 @@ export function TimeChart<Row extends TimeChartRow>({
       ? bucketTicks(starts, zone)
       : sampleTicks(first, last, zone);
   }, [bucketed, starts, zone]);
-  const spans = React.useMemo(
-    () => rowSpans(starts, ends, bucketed),
-    [starts, ends, bucketed],
-  );
-  const selection = useSelection(
-    { selected: given, onSelectedChange } as SpanSelection,
-    wholeOf(spans) !== null,
-  );
   const { draft, selectable } = selection;
   const shown = draft ?? selection.selected;
   // The rows' own times, whole: what is selected lies on them, or on a chart's of another grain.
@@ -517,10 +557,11 @@ export function TimeChart<Row extends TimeChartRow>({
     `${when(row)}: ${listed
       .map((each) => `${each.series.label} ${valueAt(each, row)}`)
       .join(", ")}`;
-  // A slider says itself what is read, and the live region what is selected.
+  // A slider says itself what is read, and the live region what is selected. Of linked charts only
+  // the one the reader is on says anything.
   const live = selectable
     ? selectionText(selection, spanText, labels)
-    : index === null
+    : index === null || (link && via === null)
       ? ""
       : rowText(index);
   const now = index ?? count - 1;
@@ -532,10 +573,12 @@ export function TimeChart<Row extends TimeChartRow>({
     () => ({
       index,
       via,
+      cue: day === null,
+      day: day && ([day.start, day.end] as const),
       selected: shown,
       slider: nowText === null ? null : { now, max: count - 1, text: nowText },
     }),
-    [index, via, shown, now, nowText, count],
+    [index, via, day, shown, now, nowText, count],
   );
   // recharts' tree and the table are kept from one step of a pointer to the next: a year of hours
   // is thousands of elements, and what a step changes is the marks over them, which read
@@ -598,6 +641,7 @@ export function TimeChart<Row extends TimeChartRow>({
           onChange={setGeometry}
         />
         <SelectionGround times={starts} bucketed={bucketed} spans={spans} />
+        <DayBand times={starts} bucketed={bucketed} spans={spans} />
         {bars.length > 0 && bucketed && (
           <BandCueAt times={starts} bucketed={bucketed} />
         )}
@@ -680,8 +724,14 @@ export function TimeChart<Row extends TimeChartRow>({
             bucketed={bucketed}
           />
         </ZIndexLayer>
+        {paths.some((each) => each.stacked) && (
+          <ZIndexLayer zIndex={160}>
+            <DayWash times={starts} bucketed={bucketed} spans={spans} />
+          </ZIndexLayer>
+        )}
         <ZIndexLayer zIndex={440}>
           <SelectionEdge times={starts} bucketed={bucketed} spans={spans} />
+          <DayStub times={starts} bucketed={bucketed} spans={spans} />
         </ZIndexLayer>
         {paths.length > 0 && bars.length === 0 && (
           <ZIndexLayer zIndex={450}>
@@ -874,14 +924,14 @@ interface AtRows {
 
 function BandCueAt({ times, bucketed }: AtRows) {
   const geometry = useRowGeometry(times, bucketed);
-  const { index } = React.useContext(MarksContext);
-  return index !== null && <BandCue geometry={geometry} index={index} />;
+  const { index, cue } = React.useContext(MarksContext);
+  return index !== null && cue && <BandCue geometry={geometry} index={index} />;
 }
 
 function LineCueAt({ times, bucketed }: AtRows) {
   const geometry = useRowGeometry(times, bucketed);
-  const { index } = React.useContext(MarksContext);
-  return index !== null && <LineCue geometry={geometry} index={index} />;
+  const { index, cue } = React.useContext(MarksContext);
+  return index !== null && cue && <LineCue geometry={geometry} index={index} />;
 }
 
 function SeriesPathsAt({

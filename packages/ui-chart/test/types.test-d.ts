@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 import type { Named, NumericKeys, StringKeys } from "../src/lib/types.ts";
+import type { ChartLink, LinkedChartsOptions } from "../src/linked-charts.ts";
 import type {
   TimeChartProps,
   TimeChartSeries,
@@ -103,6 +104,36 @@ describe("a chart's selection", () => {
       selected: undefined,
       onSelectedChange,
     }).not.toExtend<TimeChartProps<Row>>();
+  });
+});
+
+describe("a chart's link", () => {
+  const common = { "aria-label": "A", data: [], series: [] };
+  const link = {} as ChartLink;
+
+  it("takes the place of what the chart would hold itself", () => {
+    expectTypeOf({ ...common, link }).toExtend<TimeChartProps<Row>>();
+    expectTypeOf({ ...common, active: 2 }).toExtend<TimeChartProps<Row>>();
+    expectTypeOf({ ...common, link, selected: null }).not.toExtend<
+      TimeChartProps<Row>
+    >();
+    expectTypeOf({ ...common, link, active: 2 }).not.toExtend<
+      TimeChartProps<Row>
+    >();
+  });
+
+  it("is no object of an app's own", () => {
+    expectTypeOf({}).not.toExtend<ChartLink>();
+  });
+
+  it("takes what is selected with what hears of it", () => {
+    const onSelectedChange = (_: TimeSpan<number> | null) => {};
+    expectTypeOf({}).toExtend<LinkedChartsOptions>();
+    expectTypeOf({
+      selected: null,
+      onSelectedChange,
+    }).toExtend<LinkedChartsOptions>();
+    expectTypeOf({ onSelectedChange }).not.toExtend<LinkedChartsOptions>();
   });
 });
 

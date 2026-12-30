@@ -30,7 +30,13 @@ import {
   valueText,
 } from "./lib/format.ts";
 import { levelBounds, levelOf, levelRanges, shadeOf } from "./lib/levels.ts";
-import { type SpanSelection, selectionText, useSelection } from "./lib/link.ts";
+import {
+  type Held,
+  type SpanSelection,
+  selectionText,
+  useLinkedReading,
+  useSelection,
+} from "./lib/link.ts";
 import { keyTarget, useEscape, useReading } from "./lib/reading.tsx";
 import {
   READOUT_EDGE,
@@ -39,15 +45,22 @@ import {
   roomAbove,
 } from "./lib/readout.tsx";
 import { HOLD_SLOP_PX, type Point, useSelecting } from "./lib/selecting.ts";
-import { overlap, rowsIn, type Span, spanOf, wholeOf } from "./lib/spans.ts";
+import {
+  overlap,
+  rowHolding,
+  rowsIn,
+  type Span,
+  spanOf,
+  wholeOf,
+} from "./lib/spans.ts";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import { useSteadyOptions } from "./lib/time-options.ts";
-import { DAY, type Weekday } from "./lib/time-ticks.ts";
+import { DAY, HOUR, type Weekday } from "./lib/time-ticks.ts";
 import type { Named, RootProps, SeriesColor } from "./lib/types.ts";
 import { partClass } from "./names.ts";
 
-export type { SpanSelection } from "./lib/link.ts";
-export type { TimeSpan } from "./lib/spans.ts";
+export type { ChartLink, SpanSelection } from "./lib/link.ts";
+export type { ActiveSpan, TimeSpan } from "./lib/spans.ts";
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
 export interface CalendarDay {
@@ -84,7 +97,7 @@ export interface CalendarHeatmapLabels {
  */
 export type CalendarHeatmapProps = RootProps &
   Named &
-  SpanSelection & {
+  Held & {
     /** Consecutive days, earliest first: a year, as a rule. */
     data: readonly CalendarDay[];
     /** The table's header over the counts, such as "Sign-ins". */
@@ -97,9 +110,7 @@ export type CalendarHeatmapProps = RootProps &
      * `getWeekInfo()` or `weekInfo`), else Monday.
      */
     weekStart?: Weekday;
-    /** The index in `data` of the day read, `null` for none. Given, the reading is the app's. */
-    active?: number | null;
-    /** The day read is to change; with `active` given, the heatmap only asks. */
+    /** The day read on this heatmap is to change; with `active` given, the heatmap only asks. */
     onActiveChange?: (active: number | null) => void;
     /** The data is on its way: days are drawn faded and `aria-busy`, no days as a placeholder. */
     loading?: boolean;
@@ -145,6 +156,7 @@ export function CalendarHeatmap({
   color,
   formatValue,
   weekStart,
+  link,
   active,
   onActiveChange,
   selected: given,
@@ -213,12 +225,10 @@ export function CalendarHeatmap({
   const nameOf = (weekday: number) =>
     weekdayName.format(Date.UTC(1970, 0, 4 + weekday));
 
-  const reading = useReading({ active, onActiveChange, count });
-  const { index, via } = reading;
-
-  // Each day's own time, worked out only where something may be selected in it.
+  // Each day's own time, worked out only where something may be selected in it or read beside it.
   const { timeZone } = useTimestampOptions();
-  const timed = onSelectedChange !== undefined || given !== undefined;
+  const timed =
+    link !== undefined || onSelectedChange !== undefined || given !== undefined;
   const spans = React.useMemo(() => {
     if (!timed) return [];
     const own = data.map(({ start, end }) =>
@@ -228,10 +238,31 @@ export function CalendarHeatmap({
     return own.map((span, i) => span ?? (here[i] as Span));
   }, [timed, data, dates, timeZone]);
   const selection = useSelection(
+    link,
     { selected: given, onSelectedChange } as SpanSelection,
     wholeOf(spans) !== null,
   );
   const { draft, selectable } = selection;
+  const pointed = link ? selection.active : null;
+  // Longer than any day is, a chart's bucket is no one day's to read: all it runs over are ringed.
+  const long =
+    pointed !== null && pointed.end - pointed.start > DAY + HOUR
+      ? pointed
+      : null;
+  const alone = useReading({ active, onActiveChange, count });
+  const linked = useLinkedReading({
+    selection,
+    count,
+    rowOf: ({ start, end, at }) =>
+      long ? null : rowHolding(at ?? (start + end) / 2, spans),
+    activeAt: (row) => {
+      const [start, end] = spans[row] as Span;
+      return { start, end };
+    },
+    onActiveChange,
+  });
+  const reading = link ? linked : alone;
+  const { index, via } = reading;
   const shown = draft ?? selection.selected;
   const spanText = (span: Span) => {
     const [first, last] = rowsIn(span, spans) ?? [];
@@ -334,6 +365,13 @@ export function CalendarHeatmap({
     }
     const box = root.getBoundingClientRect();
     const rect = cell.getBoundingClientRect();
+    // Read on a chart beside this one, a day that is scrolled out of sight has no readout: at the
+    // edge it would be another day's.
+    const sight = link && via === null ? inSight() : null;
+    if (sight && (rect.right <= sight.left || rect.left >= sight.right)) {
+      setPlaced(null);
+      return;
+    }
     const { offsetWidth: width = 0, offsetHeight: height = 0 } =
       readoutRef.current ?? {};
     const middle = rect.left + rect.width / 2 - box.left;
@@ -414,14 +452,21 @@ export function CalendarHeatmap({
     drawnSpan?.[0] === shown?.[0],
     drawnSpan?.[1] === shown?.[1],
   );
+  const [longFrom, longTo] =
+    (long && rowsIn([long.start, long.end], spans)) ?? [];
+  const ring =
+    longFrom === undefined || longTo === undefined
+      ? undefined
+      : pathOf(outline(grid.offset + longFrom, grid.offset + longTo + 1));
   const drawn = count > 0;
   const fill = seriesColor(color ?? 1, 0);
   const dayText = (day: CalendarDay | undefined) =>
     day === undefined ? "" : `${when(day)}: ${label} ${text(day)}`;
-  // A slider says itself what is read, and the live region what is selected.
+  // A slider says itself what is read, and the live region what is selected. Of linked charts only
+  // the one the reader is on says anything.
   const live = selectable
     ? selectionText(selection, spanText, labels)
-    : index === null
+    : index === null || (link && via === null)
       ? ""
       : dayText(data[index]);
   const now = index ?? count - 1;
@@ -691,7 +736,7 @@ export function CalendarHeatmap({
                   />
                 );
               })}
-              {shapes.length > 0 && (
+              {(shapes.length > 0 || ring !== undefined) && (
                 <svg
                   aria-hidden
                   data-slot={slotOf("calendar-heatmap-marks")}
@@ -699,16 +744,25 @@ export function CalendarHeatmap({
                   viewBox={`0 0 ${weeks} 7`}
                   preserveAspectRatio="none"
                 >
-                  {[true, false].map((halo) => (
+                  {shapes.length > 0 &&
+                    [true, false].map((halo) => (
+                      <path
+                        key={String(halo)}
+                        data-slot={slotOf("calendar-heatmap-selection-edge")}
+                        data-halo={halo ? "" : undefined}
+                        d={contour}
+                        fill="none"
+                        className={partClass("calendar-heatmap-selection-edge")}
+                      />
+                    ))}
+                  {ring !== undefined && (
                     <path
-                      key={String(halo)}
-                      data-slot={slotOf("calendar-heatmap-selection-edge")}
-                      data-halo={halo ? "" : undefined}
-                      d={contour}
+                      data-slot={slotOf("calendar-heatmap-days-cue")}
+                      d={ring}
                       fill="none"
-                      className={partClass("calendar-heatmap-selection-edge")}
+                      className={partClass("calendar-heatmap-days-cue")}
                     />
-                  ))}
+                  )}
                 </svg>
               )}
             </div>

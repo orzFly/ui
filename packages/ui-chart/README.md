@@ -4,7 +4,8 @@ Charts drawn in the active `@orz/ui` theme's series colours, `chart-1` to `chart
 time as bars, lines, areas or the band between two lines (`TimeChart`), a value across categories
 (`CategoryChart`), a count a day over a year (`CalendarHeatmap`), and a trend beside a figure
 (`Sparkline`). Each reads a value by pointer, touch or keys, and carries its data as a table for a
-screen reader.
+screen reader. On a `TimeChart` and a `CalendarHeatmap` a reader selects a stretch of time too, and
+`useLinkedCharts` joins several of them, so what is read or selected on one shows on them all.
 
 ## Install
 
@@ -45,6 +46,7 @@ heatmap's days `var(--orz-background)`, until an app sets another on the chart. 
 | `@orz/ui-chart/time-chart` | `TimeChart` |
 | `@orz/ui-chart/category-chart` | `CategoryChart` |
 | `@orz/ui-chart/calendar-heatmap` | `CalendarHeatmap` |
+| `@orz/ui-chart/linked-charts` | `useLinkedCharts` |
 | `@orz/ui-chart/sparkline` | `Sparkline` |
 | `@orz/ui-chart/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-chart/css/<name>` | `all.css`, `calendar-heatmap.base.css`, `calendar-heatmap.css`, `category-chart.base.css`, `category-chart.css`, `chart.base.css`, `chart.css`, `properties.css`, `sparkline.base.css`, `sparkline.css`, `time-chart.base.css`, `time-chart.css` |

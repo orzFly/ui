@@ -25,15 +25,17 @@ const brought = (byPackage: Map<string, number>) =>
 
 // Each chart is an entry point of its own so that an app drawing only a heatmap or a sparkline
 // never bundles recharts, which is most of the package's weight.
-it("keeps recharts out of an app that draws only a heatmap and a sparkline", async () => {
+it("keeps recharts out of an app that draws only linked heatmaps and a sparkline", async () => {
   const { byPackage } = await measureEntry(
     PACKAGE,
     app(
       [
         `import { CalendarHeatmap } from ${source("calendar-heatmap.tsx")};`,
+        `import { useLinkedCharts } from ${source("linked-charts.ts")};`,
         `import { Sparkline } from ${source("sparkline.tsx")};`,
+        `const Days = () => <CalendarHeatmap aria-label="Days" data={[]} label="Days" link={useLinkedCharts()} />;`,
       ],
-      `<CalendarHeatmap aria-label="Days" data={[]} label="Days" /><Sparkline aria-label="Trend" data={[]} value="n" />`,
+      `<Days /><Sparkline aria-label="Trend" data={[]} value="n" />`,
     ),
   );
   expect(byPackage.get("@orz/ui-chart") ?? 0).toBeGreaterThan(0);

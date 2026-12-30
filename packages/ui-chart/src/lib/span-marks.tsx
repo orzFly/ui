@@ -3,7 +3,8 @@ import "#look/chart.css";
 import { slotOf } from "@orz/ui/names";
 import * as React from "react";
 import { partClass } from "../names.ts";
-import { type RowGeometry, useRowGeometry } from "./geometry.tsx";
+import { BAR_GAP } from "./bar-shape.tsx";
+import { useRowGeometry } from "./geometry.tsx";
 import { MarksContext } from "./marks-context.ts";
 import { type Span, type Stretch, stretchOn } from "./spans.ts";
 
@@ -18,12 +19,18 @@ export interface PlotRows {
 function useStretch(
   { times, bucketed, spans }: PlotRows,
   span: Span | null,
-): (Stretch & { top: number; foot: number }) | null {
-  const geometry: RowGeometry | undefined = useRowGeometry(times, bucketed);
+): (Stretch & { top: number; foot: number; zero: number }) | null {
+  const geometry = useRowGeometry(times, bucketed);
   const at = geometry && span && stretchOn(span, spans, geometry, bucketed);
   if (!geometry || !at) return null;
   const { y, height } = geometry.plot;
-  return { ...at, top: Math.round(y), foot: Math.round(y + height) };
+  return {
+    ...at,
+    top: Math.round(y),
+    foot: Math.round(y + height),
+    // At the plot's foot where the axis starts over 0.
+    zero: Math.round(Math.min(geometry.y(0), y + height)),
+  };
 }
 
 /** The ground of what is selected, behind every series. */
@@ -88,5 +95,57 @@ export function SelectionEdge(rows: PlotRows) {
       {line("top", [left, top + 0.5, right, top + 0.5])}
       {line("foot", [left, foot + 0.5, right, foot + 0.5])}
     </g>
+  );
+}
+
+/** The band of a day read on a heatmap, `over` laid thin on what is opaque. */
+function Band({ over, ...rows }: PlotRows & { over: boolean }) {
+  const { day } = React.useContext(MarksContext);
+  const at = useStretch(rows, day);
+  return (
+    at && (
+      <rect
+        data-slot={slotOf("chart-day-cue")}
+        data-over={over ? "" : undefined}
+        // As the ground of what is selected.
+        fill="none"
+        aria-hidden
+        x={at.left}
+        y={at.top}
+        width={at.right - at.left}
+        height={at.foot - at.top}
+        className={partClass("chart-day-cue")}
+      />
+    )
+  );
+}
+
+/** A day read on a heatmap, behind the series: the band of a bucket read, as wide as the day. */
+export const DayBand = (rows: PlotRows) => <Band {...rows} over={false} />;
+
+/** The same over a stack of areas, which would hide it. */
+export const DayWash = (rows: PlotRows) => <Band {...rows} over />;
+
+/** The band's second cue: the stub under the 0 line that a bucket read has, over what is selected. */
+export function DayStub(rows: PlotRows) {
+  const { day } = React.useContext(MarksContext);
+  const at = useStretch(rows, day);
+  return (
+    at && (
+      <g
+        data-slot={slotOf("chart-layer")}
+        aria-hidden
+        className={partClass("chart-layer")}
+      >
+        <rect
+          data-slot={slotOf("chart-band-stub")}
+          x={at.left}
+          y={at.zero}
+          width={at.right - at.left}
+          height={BAR_GAP}
+          className={partClass("chart-band-stub")}
+        />
+      </g>
+    )
   );
 }

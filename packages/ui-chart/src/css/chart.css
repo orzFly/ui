@@ -21,6 +21,10 @@
    alone a seam. The column read takes a row's fill under the pointer, behind its marks, which
    hold 3:1 on it as they do on the block. What is read is said on a float, its marks the legend's.
 
+   A day read on a heatmap beside the chart is a band like the column's, as wide as the day, and
+   over a stack of areas, which would hide it, ink laid thin. A contrast theme draws it as a broken line
+   round it.
+
    What is selected is ground and frame: the selection's colour, thinned until every series holds 3:1 on
    it (`--orz-chart-selection`), behind them all, and a 1px line in the ring's colour over them. The
    lines that stand across the series have 1px of the surface outside, so they show on an area as
@@ -143,8 +147,11 @@
   .orz-chart-row-cue {
     rx: var(--orz-radius-chip);
   }
-  :is(.orz-chart-band-cue, .orz-chart-row-cue) {
+  :is(.orz-chart-band-cue, .orz-chart-row-cue, .orz-chart-day-cue) {
     @apply fill-card-hover;
+  }
+  .orz-chart-day-cue[data-over] {
+    fill: color-mix(in oklab, var(--orz-foreground) 9%, transparent);
   }
   .orz-chart-band-stub {
     @apply fill-foreground forced-color-adjust-none;
@@ -164,8 +171,16 @@
     stroke: var(--orz-chart-surface, var(--orz-background));
   }
   @media (forced-colors: active) {
-    .orz-chart-selection {
+    :is(
+        .orz-chart-selection,
+        .orz-chart-day-cue,
+        .orz-chart-day-cue[data-over]
+      ) {
       fill: none;
+    }
+    .orz-chart-day-cue {
+      stroke: CanvasText;
+      stroke-dasharray: 3 3;
     }
     .orz-chart-selection-edge:not([data-halo]) {
       stroke: Highlight;

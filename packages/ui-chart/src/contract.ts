@@ -32,6 +32,8 @@ export const CONTRACT = {
   // What is selected: its ground, and the line round it, one with a `data-halo` in the surface.
   "chart-selection": {},
   "chart-selection-edge": {},
+  // A day read on a heatmap beside the chart, `data-over` over a stack of areas.
+  "chart-day-cue": {},
   "chart-hatch": {},
   "chart-bar": {},
   "chart-area": {
@@ -68,6 +70,8 @@ export const CONTRACT = {
   "calendar-heatmap-selection": {},
   "calendar-heatmap-selection-edge": {},
   "calendar-heatmap-rest": {},
+  // The days a chart's bucket beside it runs over, where it is longer than one.
+  "calendar-heatmap-days-cue": {},
   // On the charts' own legend and readout.
   "calendar-heatmap-legend": {},
   "calendar-heatmap-readout": {},
@@ -117,6 +121,7 @@ export const LOOK_OF: {
   "chart-row-cue": "chart",
   "chart-selection": "chart",
   "chart-selection-edge": "chart",
+  "chart-day-cue": "chart",
   "chart-hatch": "chart",
   "chart-bar": "chart",
   "chart-area": "chart",
@@ -139,6 +144,7 @@ export const LOOK_OF: {
   "calendar-heatmap-selection": "calendar-heatmap",
   "calendar-heatmap-selection-edge": "calendar-heatmap",
   "calendar-heatmap-rest": "calendar-heatmap",
+  "calendar-heatmap-days-cue": "calendar-heatmap",
   "calendar-heatmap-legend": "calendar-heatmap",
   "calendar-heatmap-readout": "calendar-heatmap",
   "calendar-heatmap-legend-item": "calendar-heatmap",

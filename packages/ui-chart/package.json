@@ -28,6 +28,11 @@
       "types": "./dist/calendar-heatmap.d.ts",
       "default": "./dist/calendar-heatmap.js"
     },
+    "./linked-charts": {
+      "@orz/source": "./src/linked-charts.ts",
+      "types": "./dist/linked-charts.d.ts",
+      "default": "./dist/linked-charts.js"
+    },
     "./sparkline": {
       "@orz/source": "./src/sparkline.tsx",
       "types": "./dist/sparkline.d.ts",
