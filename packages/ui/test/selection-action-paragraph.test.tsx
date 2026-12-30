@@ -7,15 +7,17 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { seenIn } from "../src/components/selection-action/seen.ts";
 import {
   SelectionAction,
   SelectionActionProvider,
   useSelectionRegion,
 } from "../src/components/selection-action.tsx";
 
-// Three clicks on a paragraph pick that paragraph alone (UI-783), and all of it (UI-786). WebKit ends such
-// a selection at the next paragraph outside a shadow root, so that of one before a code block has the whole
-// block in it, and it and Chrome end one at a box in the paragraph that breaks no line.
+// Three clicks on a paragraph pick that paragraph alone (UI-783, UI-797), and all of it (UI-786). WebKit ends
+// such a selection at the next paragraph outside a shadow root, so that of one before a code block has the whole
+// block in it, passes words in a `display: contents` the same way, and it and Chrome pick an icon that comes
+// next, and end one at a box in the paragraph that breaks no line.
 // Every selection here is as a real mouse left it in WebKit (Playwright's 26.0 and WebKitGTK 2.54),
 // Chrome and Firefox.
 
@@ -115,7 +117,7 @@ class FakeSelection {
 }
 
 let selection: FakeSelection;
-/** How far down the window each element with an id begins, and all that is in it; the rest are at its top. */
+/** How far down the window each element with an id begins, a line high, and all that is in it; the rest are at its top. */
 const TOPS: Record<string, number> = {
   zero: 20,
   before: 60,
@@ -131,27 +133,42 @@ beforeEach(() => {
   vi.spyOn(window, "getSelection").mockReturnValue(
     selection as unknown as Selection,
   );
-  const box = DOMRect.fromRect({ x: 0, y: 0, width: 10, height: 20 });
+  const box = (at: Element | null, width: number) => {
+    const id = at?.closest("[id]")?.id ?? "";
+    // The region goes down to the foot of `before`, which is the last in it where something stands after it.
+    const height = id === "region" ? 80 : 20;
+    return DOMRect.fromRect({ x: 0, y: TOPS[id] ?? 0, width, height });
+  };
+  const hasBox = (el: Element) => getComputedStyle(el).display !== "contents";
   vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (
     this: Range,
   ) {
+    const at = this.startContainer;
     return (this.toString().trim() === ""
       ? []
-      : [box]) as unknown as DOMRectList;
+      : [
+          box(at.nodeType === 1 ? (at as Element) : at.parentElement, 10),
+        ]) as unknown as DOMRectList;
   });
-  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
-    box,
-  ] as unknown as DOMRectList);
+  vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (
+    this: Element,
+  ) {
+    return (hasBox(this) ? [box(this, 10)] : []) as unknown as DOMRectList;
+  });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
-      const y = TOPS[this.closest("[id]")?.id ?? ""] ?? 0;
-      return DOMRect.fromRect({ x: 0, y, width: 400 });
+      return hasBox(this) ? box(this, 400) : DOMRect.fromRect();
     },
   );
+  // A browser says so of an element with no box itself, though the words in it are drawn.
+  Element.prototype.checkVisibility = function () {
+    return hasBox(this);
+  };
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  Reflect.deleteProperty(Element.prototype, "checkVisibility");
 });
 
 const texts: string[] = [];
@@ -603,9 +620,38 @@ describe("Paragraphs dragged over after three clicks", () => {
     expect(selection.anchor).toEqual([words("zero"), 0]);
     expect(selection.focus).toEqual(end("before"));
   });
+
+  it("end with it in the gap over the block too, whose lines WebKit has no place for a mouse in", async () => {
+    show(PROSE);
+    await triple("zero", pastCode("code"), { to: el("region"), toY: 95 });
+    expect(selection.focus).toEqual(end("before"));
+  });
+
+  it("end with it before two blocks in a row", async () => {
+    show(
+      <>
+        <p id="zero">Zero stands first.</p>
+        <p id="before">Before the code.</p>
+        <Code id="code" />
+        <Code id="more" />
+        <p id="after">After the code.</p>
+      </>,
+    );
+    await triple("zero", [el("after"), 0], { to: el("before"), toY: 70 });
+    expect(selection.focus).toEqual(end("before"));
+  });
 });
 
 describe("The arrow keys after three clicks", () => {
+  it("take none of a shadow root's lines while the end is before them, on what holds it", async () => {
+    show(PROSE);
+    await triple("before", end("before"));
+    selection.focus = [el("code").querySelector(".host") as Element, 0];
+    document.dispatchEvent(new Event("selectionchange"));
+    await settle();
+    expect(texts.at(-1)).toBe("Before the code.");
+  });
+
   it("move the end they point to, on a Mac, whose selection keeps no direction", async () => {
     show(PROSE);
     selection.direction = "none";
@@ -947,6 +993,21 @@ describe("A line that does end within the paragraph is no longer than that", () 
     untouched();
   });
 
+  it("where the browser goes into a box in the line, up to the end of its first row", async () => {
+    show(
+      paragraphs(
+        <span id="box" style={{ display: "inline-block" }}>
+          One.
+          <br />
+          Two.
+        </span>,
+      ),
+    );
+    await triple("before", [el("box"), 1]);
+    untouched();
+    expect(texts.at(-1)).toBe("Before One.");
+  });
+
   it("at the edge of a cell, of a list item, and of a list in it", async () => {
     show(
       <>
@@ -1068,4 +1129,374 @@ describe("A Shift click after three clicks that were taken to the whole paragrap
     expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
+});
+
+const CONTENTS = { display: "contents" } as const;
+const INLINE_BOX = { display: "inline" } as const;
+const NAME = (
+  <a id="name" href="#alice" style={INLINE_BOX}>
+    alice
+  </a>
+);
+const ICON = <svg style={{ display: "block" }} />;
+/** What a browser passes over on its way from a paragraph's end to the next place for a caret, and where it stops. */
+const PASSED: [string, ReactNode, () => Point][] = [
+  [
+    "a name in a `display: contents`, in WebKit",
+    <p key="" id="next">
+      <span style={CONTENTS}>{NAME}</span>
+    </p>,
+    () => [el("after"), 0],
+  ],
+  [
+    "a paragraph in two of them, in WebKit",
+    <div key="" style={CONTENTS}>
+      <div style={CONTENTS}>
+        <p id="next">alice</p>
+      </div>
+    </div>,
+    () => [el("after"), 0],
+  ],
+  [
+    "words straight in one, in WebKit",
+    <div key="" id="next" style={CONTENTS}>
+      alice
+    </div>,
+    () => [el("after"), 0],
+  ],
+  [
+    "a row that begins with one, in WebKit",
+    <header key="" id="next" style={{ display: "flex" }}>
+      <span style={CONTENTS}>
+        <a href="#alice" style={{ display: "block" }}>
+          alice
+        </a>
+      </span>
+      <a id="number" href="#two" style={{ display: "block" }}>
+        2
+      </a>
+    </header>,
+    () => [el("number"), 0],
+  ],
+  [
+    "a list that is one, in WebKit",
+    <ul key="" id="next" style={CONTENTS}>
+      <li>alice</li>
+      <li>bob</li>
+    </ul>,
+    () => [el("after"), 0],
+  ],
+  [
+    "a button in one, in WebKit",
+    <p key="" id="next">
+      <span style={CONTENTS}>
+        <button id="press" type="button" style={{ display: "inline-block" }}>
+          Press
+        </button>
+      </span>{" "}
+      alice
+    </p>,
+    () => [words("press"), 5],
+  ],
+  [
+    "a picture in one, in Chrome and WebKit",
+    <p key="" id="next">
+      <span id="holder" style={CONTENTS}>
+        <img alt="" style={INLINE_BOX} />
+      </span>{" "}
+      alice
+    </p>,
+    () => [el("holder"), 1],
+  ],
+  [
+    "a row's icon, in Chrome and WebKit",
+    <div key="" id="next" style={{ display: "flex" }}>
+      {ICON}
+      <span id="label" style={{ display: "block" }}>
+        alice
+      </span>
+    </div>,
+    () => [el("label"), 0],
+  ],
+  [
+    "a drawing in a row of its own, in Chrome and WebKit",
+    <div key="" id="next">
+      {ICON}
+    </div>,
+    () => [el("after"), 0],
+  ],
+];
+
+describe.each([
+  ["in the region too", true],
+  ["after the region", false],
+])("Three clicks before what a browser passes over, %s (UI-797)", (_, isIn) => {
+  const AFTER = <p id="after">After it all.</p>;
+  /** The last of the paragraphs, `next` after it. */
+  const page = (next: ReactNode, last: ReactNode = "Before the code.") => {
+    const own = (
+      <>
+        <p id="zero">Zero stands first.</p>
+        <p id="before">{last}</p>
+      </>
+    );
+    const rest = (
+      <>
+        {next}
+        {AFTER}
+      </>
+    );
+    if (isIn)
+      show(
+        <>
+          {own}
+          {rest}
+        </>,
+      );
+    else show(own, <article id="next">{rest}</article>);
+  };
+
+  describe.each(PASSED)("%s", (_, next, at) => {
+    it("pick the paragraph they were on", async () => {
+      page(next);
+      await triple("before", at());
+      expect(selection.ends()).toEqual([[words("before"), 0], end("before")]);
+      expect(texts.at(-1)).toBe("Before the code.");
+      expect(action()).toBeTruthy();
+    });
+
+    it("do so clicked beside it, on what holds what comes next as well", async () => {
+      page(next);
+      // In a row of columns that stands beside it, no lower.
+      TOPS.next = 60;
+      const from = document.body;
+      await press(from, 70, [[words("before"), 0], at()], { detail: 3 });
+      delete TOPS.next;
+      expect(selection.ends()?.[1]).toEqual(end("before"));
+    });
+
+    it("end with it, dragged down to it or up from it", async () => {
+      page(next);
+      await triple("zero", at(), { to: el("before"), toY: 70 });
+      expect(selection.anchor).toEqual([words("zero"), 0]);
+      expect(selection.focus).toEqual(end("before"));
+      expect(texts.at(-1)).toBe("Zero stands first.Before the code.");
+      await triple("before", [words("zero"), 0], {
+        anchor: at(),
+        to: el("zero"),
+        toY: 30,
+      });
+      expect(selection.anchor).toEqual(end("before"));
+      expect(selection.focus).toEqual([words("zero"), 0]);
+      expect(texts.at(-1)).toBe("Zero stands first.Before the code.");
+    });
+
+    it("end with it, let go of beside it, on what holds them all", async () => {
+      TOPS.next = 100;
+      page(next);
+      await triple("zero", at(), { to: document.body, toY: 70 });
+      delete TOPS.next;
+      expect(selection.focus).toEqual(end("before"));
+    });
+
+    it("go on past it where they are dragged past it", async () => {
+      page(next);
+      const last: Point = [words("after"), 13];
+      await triple("before", last, { to: el("after"), toY: 310 });
+      expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+      expect(selection.focus).toEqual(last);
+      // Out of the region it is no longer one region's words.
+      expect(action() !== null).toBe(isIn);
+    });
+  });
+
+  it("go on to what comes next where they are dragged on to it, or into the gap over it", async () => {
+    TOPS.next = 100;
+    for (const [to, toY] of [
+      ["name", 110],
+      ["region", 90],
+    ] as const) {
+      page(PASSED[0]?.[1]);
+      // The gap between two regions is in neither.
+      const on = isIn || to === "name" ? el(to) : document.body;
+      await triple("before", [el("after"), 0], { to: on, toY });
+      expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+      if (isIn) expect(texts.at(-1)).toBe("Before the code.alice");
+      else expect(action()).toBeNull();
+      cleanup();
+    }
+    delete TOPS.next;
+  });
+
+  it.each([
+    [
+      "a row that begins with an icon",
+      PASSED[7]?.[1],
+      (): Point => [el("after"), 0],
+    ],
+    ["a row of several items", PASSED[3]?.[1], (): Point => [el("after"), 0]],
+    ["a drawing", PASSED[8]?.[1], () => end("after")],
+  ])(
+    "go on to what the browser took for the mouse in the gap over %s",
+    async (_, next, at) => {
+      TOPS.next = 100;
+      TOPS.label = 100;
+      TOPS.number = 100;
+      page(next);
+      // In the one gap it is on what holds both, in the other on what holds the two regions.
+      const on = isIn ? el("region") : document.body;
+      await triple("zero", at(), { to: on, toY: 90 });
+      expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+      for (const id of ["next", "label", "number"]) delete TOPS[id];
+    },
+  );
+
+  it("go on to what the browser took for the mouse on a button in between", async () => {
+    page(
+      <button id="next" type="button" style={{ userSelect: "none" }}>
+        Press
+      </button>,
+    );
+    await triple("before", [el("after"), 1], { to: el("next"), toY: 90 });
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+  });
+
+  it("have the words in a `display: contents` at the paragraph's end", async () => {
+    page(
+      <p id="next">Next.</p>,
+      <>
+        {"Before "}
+        <span id="tail" style={CONTENTS}>
+          the code.
+        </span>
+      </>,
+    );
+    await triple("before", [el("next"), 0]);
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+    expect(texts.at(-1)).toBe("Before the code.");
+    await triple("before", [words("before"), 7]);
+    expect(selection.ends()?.[1]).toEqual(end("tail"));
+    expect(texts.at(-1)).toBe("Before the code.");
+  });
+
+  it("have none of those in one that is not drawn", async () => {
+    page(
+      <p id="next">Next.</p>,
+      <>
+        Before the code.
+        <span style={{ display: "contents", visibility: "hidden" }}> No.</span>
+      </>,
+    );
+    await triple("before", [words("before"), 7]);
+    expect(selection.ends()?.[1]).toEqual(end("before"));
+  });
+
+  it("stop at a line's own end, a name in a `display: contents` on the line after it", async () => {
+    page(
+      null,
+      <>
+        First line.
+        <br />
+        <span style={CONTENTS}>{NAME}</span>
+        <br />
+        Third line.
+      </>,
+    );
+    await triple("before", [el("before"), 4]);
+    expect(selection.ends()).toEqual([[words("before"), 0], end("before")]);
+    expect(texts.at(-1)).toBe("First line.");
+  });
+
+  it("go on by the paragraph with a Shift click, and end with the one it was on", async () => {
+    page(PASSED[0]?.[1]);
+    await triple("zero", [el("before"), 0]);
+    await press(
+      el("before"),
+      70,
+      [
+        [words("zero"), 0],
+        [el("after"), 0],
+      ],
+      {
+        shiftKey: true,
+      },
+    );
+    expect(selection.ends()).toEqual([[words("zero"), 0], end("before")]);
+  });
+
+  it("take no longer over a long list than its length", async () => {
+    const items = Array.from({ length: 200 }, (_, i) => (
+      <li key={String(i)}>alice</li>
+    ));
+    page(<ul style={CONTENTS}>{items}</ul>);
+    const styles = vi.spyOn(window, "getComputedStyle");
+    await triple("zero", [el("after"), 0], { to: el("before"), toY: 70 });
+    expect(selection.focus).toEqual(end("before"));
+    expect(styles.mock.calls.length).toBeLessThan(200 * 10);
+  });
+
+  it("leave the words written in an editor to it", async () => {
+    show(
+      <div id="editor" contentEditable suppressContentEditableWarning>
+        <p id="before">Before the code.</p>
+        {PASSED[0]?.[1]}
+        {AFTER}
+      </div>,
+    );
+    await triple("before", [el("after"), 0]);
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+  });
+});
+
+describe("Three clicks before a slot, and on what is in it", () => {
+  it("have no words of it, or those alone", async () => {
+    show(
+      <>
+        <p id="before">Before the code.</p>
+        <div id="card">Slotted.</div>
+        <p id="after">After it all.</p>
+      </>,
+    );
+    const root = el("card").attachShadow({ mode: "open" });
+    root.innerHTML = "<slot></slot>";
+    const slot = root.firstChild as HTMLSlotElement;
+    // Not in this DOM: which of the page's nodes a slot has, and which slot one is in.
+    slot.assignedNodes = () => [words("card")];
+    Object.defineProperty(words("card"), "assignedSlot", { value: slot });
+    await triple("before", [el("card"), 0]);
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+    expect(texts.at(-1)).toBe("Before the code.");
+    // As Firefox has those on the slotted words themselves.
+    await press(
+      el("card"),
+      10,
+      [
+        [el("card"), 0],
+        [el("card"), 1],
+      ],
+      { detail: 3 },
+    );
+    expect(texts.at(-1)).toBe("Slotted.");
+  });
+});
+
+it("Nothing is seen between two ends the wrong way round", () => {
+  show(PROSE);
+  const page = document.documentElement;
+  const [before, after] = [end("zero"), end("last")].map(([node, offset]) => ({
+    node,
+    offset,
+  })) as [{ node: Node; offset: number }, { node: Node; offset: number }];
+  for (const first of [true, false]) {
+    expect(seenIn(page, before, after, first)).not.toBeNull();
+    expect(seenIn(page, after, before, first)).toBeNull();
+    expect(
+      seenIn(
+        page,
+        { node: words("last"), offset: 0 },
+        { node: el("last"), offset: 0 },
+        first,
+      ),
+    ).toBeNull();
+  }
 });

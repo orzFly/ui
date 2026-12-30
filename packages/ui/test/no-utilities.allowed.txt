@@ -54,6 +54,7 @@ hidden src/components/selection-action.tsx: word: an inline `visibility`
 resize src/components/selection-action.tsx: word: an event's name
 table-cell src/components/selection-action.tsx: word: a computed `display` compared
 absolute src/components/selection-action/seen.ts: word: a computed `position` compared
+contents src/components/selection-action/seen.ts: word: a computed `display` compared
 outline src/components/split-button.tsx: word: Button's `variant`
 hidden src/components/sticky-title.tsx: word: a `data-state` value
 resize src/components/sticky-title.tsx: word: an event's name

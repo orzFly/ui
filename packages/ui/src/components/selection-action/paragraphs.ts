@@ -1,15 +1,17 @@
 import { documentOf, isElement, isShadowRoot } from "../../lib/other-window.ts";
 import { isFirefox } from "../../lib/platform.ts";
 import {
+  besideOf,
   boxesAround,
+  boxOf,
   drawnIn,
   edgeOf,
   hostsOf,
   isUnselectable,
   kidsOf,
+  nodeOf,
   PICTURES,
   parentOf,
-  placeOf,
   type SelectionPoint,
   seenIn,
   UNREAD,
@@ -17,7 +19,7 @@ import {
 } from "./seen.ts";
 
 /** Where the mouse was as its button went down, or came up. */
-type MouseAt = { node: Node; y: number };
+type MouseAt = { node: Node; x: number; y: number };
 
 type Ends = { start: SelectionPoint; end: SelectionPoint };
 
@@ -58,7 +60,9 @@ const isSame = (a: Marks, b: Marks) => a.every((mark, i) => mark === b[i]);
 /** Where `event` was, seen into shadow roots. */
 function mouseAt(event: MouseEvent): MouseAt | null {
   const node = event.composedPath()[0] as Node | undefined;
-  return node?.nodeType === undefined ? null : { node, y: event.clientY };
+  return node?.nodeType === undefined
+    ? null
+    : { node, x: event.clientX, y: event.clientY };
 }
 
 /** The press `down` begins, `before` being the one before it. */
@@ -81,98 +85,6 @@ export function release(press: Press, up: MouseEvent): void {
   if (up.button !== 0) return;
   if (up.detail > 2 && !up.shiftKey) press.byParagraph = true;
   press.to = mouseAt(up);
-}
-
-/** Whether an edge of a block stands between `node` and the first box around it that is in `shared`. */
-function isSetApart(node: Node, shared: ReadonlySet<Node>): boolean {
-  let apart = false;
-  for (
-    let el = isElement(node) ? node : parentOf(node);
-    el !== null && !shared.has(el);
-    el = parentOf(el)
-  ) {
-    const { display } = getComputedStyle(el);
-    // A box that stands in a line keeps the blocks in it to itself.
-    if (/^(inline-|ruby)/.test(display)) apart = false;
-    else if (!/^(inline|contents)/.test(display)) apart = true;
-  }
-  return apart;
-}
-
-/** Whether the mouse was on `box`, or past it. */
-function isReached(box: Element, { node, y }: MouseAt, picked: Range): boolean {
-  const root = box.getRootNode();
-  const at = hostsOf(node).find((el) => el.getRootNode() === root);
-  if (at === undefined || at === box) return true;
-  if (box.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING)
-    return true;
-  // Beside the words, on what holds them all, or off them altogether, on a
-  // sidebar written before them: there only how far down it was tells.
-  return (
-    (at.contains(box) || !picked.intersectsNode(at)) &&
-    y >= box.getBoundingClientRect().top
-  );
-}
-
-/**
- * Where a selection made by the paragraph ends for its reader, if the browser has it run on: null
- * where it does not.
- *
- * WebKit ends one at the start of the paragraph after it, and looks for that outside shadow roots
- * alone. So with a code block next, whose lines are in one, the whole block is picked with the
- * paragraph above it (UI-783). Its ends are those of a drag over the block, and only where the
- * mouse was tells the two apart: a block it reached is the reader's.
- */
-function overrunOf(
-  start: SelectionPoint,
-  end: SelectionPoint,
-  picked: Range,
-  mouse: MouseAt[],
-): SelectionPoint | null {
-  const doc = documentOf(start.node);
-  const page = doc.documentElement;
-  const walker = doc.createTreeWalker(
-    picked.commonAncestorContainer,
-    NodeFilter.SHOW_ELEMENT,
-  );
-  while (walker.nextNode() !== null) {
-    const host = walker.currentNode as Element;
-    const parent = host.parentNode;
-    if (host.shadowRoot === null || parent === null) continue;
-    if (!picked.intersectsNode(host) || within(host, start.node)) continue;
-    if (mouse.some((at) => isReached(host, at, picked))) continue;
-    const before = {
-      node: parent,
-      offset: [...parent.childNodes].indexOf(host),
-    };
-    const next = placeOf(seenIn(page, before, end, true));
-    // Nothing is picked from here on: the end is at the start of what comes next.
-    if (next === null) return null;
-    const last = seenIn(page, start, before);
-    const own = placeOf(last);
-    if (own === null) continue;
-    const around = boxesAround(own);
-    // In one line with the words before it, it is of their paragraph.
-    if (!isSetApart(next, around) && !isSetApart(own, boxesAround(next)))
-      continue;
-    // As much of the block as stands apart from those words: a code block's frame.
-    let box = host;
-    for (
-      let up = parentOf(box);
-      up !== null && !around.has(up);
-      up = parentOf(up)
-    )
-      box = up;
-    if (mouse.some((at) => isReached(box, at, picked))) continue;
-    // An end among the block's own letters is where the mouse was taken to be, in the gap above it.
-    if (
-      within(host, end.node) &&
-      !isElement(seenIn(page, before, end) as Range | Element)
-    )
-      continue;
-    return edgeOf(last, "end");
-  }
-  return null;
 }
 
 /** Whether a box of this style is in no line, whatever it stands among: hidden, or placed by itself. */
@@ -220,17 +132,20 @@ const isBoxInLine = (node: Node | null) =>
 
 /**
  * Where a paragraph that runs into `node` ends in it, or, not `isEnd`, begins, coming from after it; null
- * where it goes on past it.
+ * where it goes on past it. A box in the line that has rows in it is come to as a whole, unless `isInside`: then
+ * the first of them is the paragraph's, as the browsers have it.
  */
-function breakIn(node: Node, isEnd: boolean): SelectionPoint | null {
+function breakIn(
+  node: Node,
+  isEnd: boolean,
+  isInside: boolean,
+): SelectionPoint | null {
   if (node.nodeType === 3)
     return feedIn(node as Text, 0, (node as Text).length, isEnd);
   if (!isElement(node) || UNREAD.has(node.localName)) return null;
   const style = getComputedStyle(node);
   if (isOutOfLine(style)) return null;
-  const parent = node.parentNode as Node;
-  const at = [...parent.childNodes].indexOf(node);
-  const beside = { node: parent, offset: isEnd ? at : at + 1 };
+  const beside = besideOf(node, !isEnd);
   if (node.localName === "br") return beside;
   // A tag's icon is a block by its style and stands beside the tag's words: an item with words of its own is a
   // paragraph of its own there, in every browser.
@@ -239,22 +154,22 @@ function breakIn(node: Node, isEnd: boolean): SelectionPoint | null {
   if (PICTURES.has(node.localName) || isUnselectable(style)) return null;
   const kids = kidsOf(node);
   for (const kid of isEnd ? kids : kids.reverse()) {
-    const stop = breakIn(kid, isEnd);
-    // A box with rows in it is come to as a whole.
-    if (stop !== null) return isBoxInLine(node) ? beside : stop;
+    const stop = breakIn(kid, isEnd, isInside);
+    if (stop !== null) return !isInside && isBoxInLine(node) ? beside : stop;
   }
   return null;
 }
 
 /**
  * Where the paragraph `seen` is in ends, or begins, and no further than the edge of `region`. One that comes
- * from `other`, outside a box that is placed by itself, is not that box's own.
+ * from `other`, outside a box that is placed by itself, is not that box's own. `isInside` is `breakIn`'s.
  */
 function edgeOfParagraph(
   seen: Range | Element,
   isEnd: boolean,
   region: Element,
   other: Node,
+  isInside = false,
 ): SelectionPoint {
   let at: Node = seen as Element;
   if (!isElement(seen)) {
@@ -274,7 +189,7 @@ function edgeOfParagraph(
     for (const kid of isEnd
       ? kids.slice(here + 1)
       : kids.slice(0, here).reverse()) {
-      const stop = breakIn(kid, isEnd);
+      const stop = breakIn(kid, isEnd, isInside);
       if (stop !== null) return stop;
     }
     if (isElement(box)) {
@@ -282,11 +197,168 @@ function edgeOfParagraph(
       const isPassed = isOutOfLine(style) && !within(box, other);
       if (box === region || !(isPassed || isInLine(style.display))) {
         const node = box.shadowRoot ?? box;
-        return { node, offset: isEnd ? node.childNodes.length : 0 };
+        return { node, offset: isEnd ? kidsOf(box).length : 0 };
       }
     }
     at = box;
   }
+}
+
+/** The outermost box `node` is in that has nothing of `around` in it, or `node` itself. */
+function apartFrom(node: Node, around: ReadonlySet<Node>): Node {
+  let box = node;
+  for (let up = drawnIn(node); up !== null && !around.has(up); up = drawnIn(up))
+    box = up;
+  return box;
+}
+
+/** How far down the window `box` goes, or begins: by `seen`, what is seen in it there, where it has no box itself. */
+function edgeOfBox(
+  box: Node,
+  seen: Range | Element,
+  edge: "top" | "bottom",
+): number {
+  if (isElement(box) && box.getClientRects().length > 0)
+    return box.getBoundingClientRect()[edge];
+  return boxOf(seen)?.[edge] ?? 0;
+}
+
+/** The last letter seen before `box` from `start` on, whatever pictures stand between the two; null for none. */
+function wordsBefore(box: Node, start: SelectionPoint): Range | null {
+  const page = documentOf(start.node).documentElement;
+  for (let at = box; ; ) {
+    const seen = seenIn(page, start, besideOf(at, false));
+    if (!isElement(seen)) return seen as Range | null;
+    at = seen;
+  }
+}
+
+/**
+ * Whether the mouse was on `box`, or past it. `box` is in what is selected from `start` to `end`, all of it `picked`,
+ * after its first paragraph.
+ */
+function isReached(
+  box: Node,
+  mouse: MouseAt,
+  ends: Ends,
+  picked: Range,
+): boolean {
+  const { start, end } = ends;
+  const root = box.getRootNode();
+  const at = hostsOf(mouse.node).find((place) => place.getRootNode() === root);
+  if (at === undefined || at === box) return true;
+  if (box.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING)
+    return true;
+  const page = documentOf(start.node).documentElement;
+  const first = seenIn(page, besideOf(box, false), end, true);
+  const above = wordsBefore(box, start);
+  if (first === null || above === null) return true;
+  // Beside the words, on what holds them all, or off them altogether, on a
+  // sidebar written before them: there only how far down it was tells.
+  const isBeside = at.contains(box) || !picked.intersectsNode(at);
+  const top = edgeOfBox(box, first, "top");
+  // WebKit has no place for a mouse in a shadow root but on its words themselves.
+  if (nodeOf(first).getRootNode() !== root) return isBeside && mouse.y >= top;
+  // Between two paragraphs, in the gap or on a button there, browsers take it to be on the lower one.
+  const upper = apartFrom(nodeOf(above), boxesAround(nodeOf(first)));
+  if (!isBeside)
+    return (
+      !upper.contains(at) &&
+      (upper.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING) !==
+        0
+    );
+  const bottom = edgeOfBox(upper, above, "bottom");
+  if (mouse.y >= Math.min(top, bottom)) return true;
+  // Of what stands side by side any may be the nearest.
+  return top < bottom && isReached(upper, mouse, ends, picked);
+}
+
+/**
+ * Where the last paragraph the mouse was on ends, if the browser has the selection of `ends` run on past it: null
+ * where it does not.
+ *
+ * Browsers end a selection made by the paragraph at the next place a caret can be, and pick whatever they pass
+ * on the way there: Chrome and WebKit a picture, a row's icon, and WebKit words too, those in a shadow root, a
+ * code block's (UI-783), and those in what is `display: contents` (UI-797). Its ends are those of a drag over all
+ * that, and only where the mouse was tells the two apart.
+ */
+function reachedOf(
+  ends: Ends,
+  picked: Range,
+  mouse: MouseAt[],
+): SelectionPoint | null {
+  const { start, end } = ends;
+  const page = documentOf(start.node).documentElement;
+  const first = seenIn(page, start, end, true);
+  let last = seenIn(page, start, end);
+  if (first === null || last === null) return null;
+  // An end among a shadow root's own letters is where the mouse was taken to be, in the gap above them: WebKit,
+  // which passes them, ends in none.
+  const { host } = end.node.getRootNode() as ShadowRoot;
+  if (
+    host !== undefined &&
+    !isElement(last) &&
+    nodeOf(last).getRootNode() === end.node.getRootNode()
+  )
+    return null;
+  const holding = boxesAround(nodeOf(first));
+  const roots = new Set(
+    mouse.flatMap(({ node }) => hostsOf(node).map((at) => at.getRootNode())),
+  );
+  const isOff = (box: Node) =>
+    !mouse.some((at) => isReached(box, at, ends, picked));
+  let reached: SelectionPoint | null = null;
+  for (;;) {
+    let seen = last;
+    // From outside a shadow root the mouse is on all of what that is in, or on none of it.
+    for (
+      let root = nodeOf(last).getRootNode();
+      isShadowRoot(root) && !roots.has(root) && !holding.has(root);
+      root = root.host.getRootNode()
+    )
+      seen = root.host;
+    const from = edgeOfParagraph(seen, false, page, start.node);
+    const above = seenIn(page, start, from);
+    // The paragraph it starts with is the reader's, wherever the mouse was.
+    if (above === null) return reached;
+    let box = apartFrom(nodeOf(seen), boxesAround(nodeOf(above)));
+    if (!isOff(box)) return reached;
+    // As much at once as the mouse was not on: a list, not an item of it.
+    for (
+      let up = drawnIn(box);
+      up !== null && !holding.has(up) && isOff(up);
+      up = drawnIn(up)
+    )
+      box = up;
+    last = seenIn(page, start, besideOf(box, false));
+    if (last === null) return reached;
+    reached = edgeOf(last, "end");
+  }
+}
+
+/**
+ * Where the paragraph three clicks were on ends, if the browser has the selection of them run on past it: null
+ * where it does not. With the mouse where it was as its button went down, that is the one the selection starts in,
+ * whatever comes after it.
+ */
+function clickedOf(
+  { start, end }: Ends,
+  { node }: MouseAt,
+): SelectionPoint | null {
+  const page = documentOf(start.node).documentElement;
+  const first = seenIn(page, start, end, true);
+  if (first === null) return null;
+  const to = edgeOfParagraph(first, true, page, node, true);
+  const own = edgeOf(seenIn(page, start, to), "end");
+  return own !== null && seenIn(page, own, end) !== null ? own : null;
+}
+
+/** Whether a selection may be changed at `node`: in a region, and not in what is written in, which keeps its own. */
+function isOurs(node: Node, regionOf: (node: Node) => Element | null): boolean {
+  return (
+    regionOf(node) !== null &&
+    !(parentOf(node) as HTMLElement | null)?.isContentEditable
+  );
 }
 
 /**
@@ -304,11 +376,9 @@ function reachOf(
   const page = documentOf(now.node).documentElement;
   const seen = seenIn(page, start, end, !isEnd);
   const here = edgeOf(seen, isEnd ? "end" : "start");
-  const region = here && regionOf(here.node);
-  if (seen === null || here === null || region === null) return now;
-  // What is written in keeps its own selection.
-  if ((parentOf(here.node) as HTMLElement | null)?.isContentEditable)
+  if (seen === null || here === null || !isOurs(here.node, regionOf))
     return now;
+  const region = regionOf(here.node) as Element;
   const other = isEnd ? start.node : end.node;
   const edge = edgeOfParagraph(seen, isEnd, region, other);
   const more = isEnd
@@ -318,18 +388,22 @@ function reachOf(
 }
 
 /**
- * The paragraphs the mouse took, where the browser may have the selection of them, `now`, end elsewhere:
- * past them, or short of them. `regionOf` tells the region a place is in, outside of which nothing is changed.
+ * The paragraphs the mouse took, `from` where it went down, `to` where it came up, where the browser may have the
+ * selection of them, `now`, end elsewhere: past them, or short of them. `regionOf` tells the region a place is
+ * in, outside of which nothing is changed.
  */
 function askedOf(
   now: Ends,
   picked: Range,
-  mouse: MouseAt[],
+  { from, to }: { from: MouseAt; to: MouseAt },
   regionOf: (node: Node) => Element | null,
 ): Ends {
-  const back = overrunOf(now.start, now.end, picked, mouse);
-  const isBack = back !== null && regionOf(back.node) !== null;
-  const ends = { start: now.start, end: isBack ? back : now.end };
+  const isInPlace = from.node === to.node && from.x === to.x && from.y === to.y;
+  const own = isInPlace
+    ? clickedOf(now, from)
+    : reachedOf(now, picked, [from, to]);
+  const isMoved = own !== null && isOurs(own.node, regionOf);
+  const ends = { start: now.start, end: isMoved ? own : now.end };
   return {
     start: reachOf(ends, false, regionOf),
     end: reachOf(ends, true, regionOf),
@@ -415,7 +489,7 @@ export function keepToParagraphs(
     taken.left = marksOf(selection);
     return true;
   }
-  const asked = askedOf(now, rangeOf(ends), [from, to], regionOf);
+  const asked = askedOf(now, rangeOf(ends), { from, to }, regionOf);
   const isSet = asked.start !== now.start || asked.end !== now.end;
   if (isSet) setTo(selection, now, asked);
   const left = marksOf(selection);

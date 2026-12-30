@@ -45,6 +45,20 @@ export function boxOf(seen: Range | Element): DOMRect | undefined {
   );
 }
 
+/** Whether the page draws the words straight in `el`. In an engine with no `checkVisibility` it is taken to. */
+function isDrawn(el: Element | null): boolean {
+  if (el?.checkVisibility?.({ checkVisibilityCSS: true }) !== false)
+    return true;
+  const { display, visibility } = getComputedStyle(el);
+  if (display !== "contents" || /^(hidden|collapse)$/.test(visibility))
+    return false;
+  // It says no of what is `display: contents` too, for want of a box: the words in it are in the next one's.
+  let box = parentOf(el);
+  while (box !== null && getComputedStyle(box).display === "contents")
+    box = parentOf(box);
+  return box?.checkVisibility() !== false;
+}
+
 /** The letter of `text` between `from` and `to` that is seen nearest to `to`, or, `first`, to `from`. */
 function letterIn(
   text: Text,
@@ -53,11 +67,7 @@ function letterIn(
   first: boolean,
 ): Range | null {
   if (text.data.slice(from, to).trim() === "") return null;
-  if (
-    text.parentElement?.checkVisibility?.({ checkVisibilityCSS: true }) ===
-    false
-  )
-    return null;
+  if (!isDrawn(text.parentElement)) return null;
   const range = text.ownerDocument.createRange();
   range.setStart(text, from);
   range.setEnd(text, to);
@@ -126,6 +136,28 @@ export function kidsOf(node: Node): Node[] {
     : [...content.childNodes];
 }
 
+/**
+ * The place right before `node`, or, `isAfter`, after it, among what is drawn beside it. It is one to look
+ * from: in a slot it is none a selection can have.
+ */
+export function besideOf(node: Node, isAfter: boolean): SelectionPoint {
+  const box = drawnIn(node) as Node;
+  return { node: box, offset: kidsOf(box).indexOf(node) + (isAfter ? 1 : 0) };
+}
+
+/** Where `point` is drawn: one among what a host has slots for is in the slot. */
+export function drawnAt(point: SelectionPoint): SelectionPoint {
+  const { node, offset } = point;
+  if (!isElement(node) || node.shadowRoot === null) return point;
+  const after = node.childNodes[offset];
+  const before = node.childNodes[offset - 1];
+  if ((after as Element | undefined)?.assignedSlot)
+    return besideOf(after as Node, false);
+  if ((before as Element | undefined)?.assignedSlot)
+    return besideOf(before as Node, true);
+  return point;
+}
+
 /** `node` and every box around it as the page draws them. */
 export function boxesAround(node: Node): Set<Node> {
   const boxes = new Set<Node>();
@@ -134,20 +166,22 @@ export function boxesAround(node: Node): Set<Node> {
 }
 
 /**
- * What a reader sees last of the text between `start` and `end` in `scope`, or, `first`, sees
+ * What a reader sees last of the text between `from` and `to` in `scope`, or, `first`, sees
  * first: a letter, as a range of its own, or a picture. A selection may end at the start of the
  * next line or block, with nothing on it picked, or on spaces the page draws none of. Shadow roots
  * are looked into, and what is not drawn, or cannot be selected, is passed over. Null where it
- * holds nothing but space.
+ * holds nothing but space, or `to` comes before `from`.
  *
  * The range follows its letter as the page moves, so it is looked for once a selection is.
  */
 export function seenIn(
   scope: Element,
-  start: SelectionPoint,
-  end: SelectionPoint,
+  from: SelectionPoint,
+  to: SelectionPoint,
   first = false,
 ): Range | Element | null {
+  const start = drawnAt(from);
+  const end = drawnAt(to);
   const [near, far] = first ? [start, end] : [end, start];
   // From the near end on: everything beyond it is passed over but for the boxes holding it.
   const holding = boxesAround(near.node);
@@ -161,7 +195,10 @@ export function seenIn(
     return null;
   };
   const visit = (node: Node): Range | Element | null => {
-    if (!inside && !holding.has(node)) return null;
+    if (!inside && !holding.has(node)) {
+      if (holdingFar.has(node)) done = true;
+      return null;
+    }
     if (node.nodeType === 3) {
       const text = node as Text;
       if (node === near.node) inside = true;
@@ -223,6 +260,11 @@ export function edgeOf(
   if (parent === null) return null;
   const at = [...parent.childNodes].indexOf(seen);
   return { node: parent, offset: edge === "start" ? at : at + 1 };
+}
+
+/** The node a letter, or a picture, is: the text it is of, or the picture itself. */
+export function nodeOf(seen: Range | Element): Node {
+  return isElement(seen) ? seen : (seen as Range).startContainer;
 }
 
 /** Where a letter, or a picture, stands: the text it is of, or what holds the picture. */

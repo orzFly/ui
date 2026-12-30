@@ -28,6 +28,7 @@ import {
 import {
   boxesAround,
   boxOf,
+  drawnAt,
   edgeOf,
   hostsOf,
   isUnselectable,
@@ -251,7 +252,7 @@ function breaksOf(el: Element, display: string): number {
 }
 
 /**
- * The text between `start` and `end` in `scope`, as a reader sees it: shadow roots included,
+ * The text between `from` and `to` in `scope`, as a reader sees it: shadow roots included,
  * what is not drawn or not selectable left out, spaces collapsed where the page collapses them,
  * and a line break between blocks. `Selection.toString()` gives this only for the whole
  * selection, and in Chrome only for one in a single tree; for one clamped to a region, which a
@@ -259,9 +260,11 @@ function breaksOf(el: Element, display: string): number {
  */
 function textOf(
   scope: Element,
-  start: SelectionPoint,
-  end: SelectionPoint,
+  from: SelectionPoint,
+  to: SelectionPoint,
 ): string {
+  const start = drawnAt(from);
+  const end = drawnAt(to);
   // Everything before the start is passed over but for the boxes holding it.
   const holding = boxesAround(start.node);
   const holdingEnd = boxesAround(end.node);
@@ -320,6 +323,8 @@ function textOf(
       if (node.shadowRoot !== null) content = node.shadowRoot;
     }
     owe(breaks);
+    // An end in a host itself is before what its shadow root holds.
+    if (content !== node && node === end.node) done = true;
     const kids = kidsOf(content);
     for (let i = 0; i <= kids.length; i++) {
       if (at(content, i, start)) inside = true;
@@ -788,7 +793,8 @@ function place(
  * (unless the region clamps it) or across two. A press on it keeps the selection it would
  * collapse, so the action still has it. Three clicks are the paragraph clicked, all of it and no
  * more: where the browser stops at a picture of a person in it, or a link's own button, as Chrome and
- * WebKit do, or selects a code block after it too, as WebKit does, the selection itself is set anew.
+ * WebKit do, or goes on into what comes after it, a row's icon, or in WebKit a code block or a name in a
+ * `display: contents`, the selection itself is set anew.
  * Its window is the one its portal container stands in (`PortalContainerContext`), or else its
  * regions'.
  *
