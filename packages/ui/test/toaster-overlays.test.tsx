@@ -338,6 +338,126 @@ describe("the toasts with no overlay open", () => {
   });
 });
 
+/** What a browser gives the focus to on a press: WebKit nothing in a button's place, Chrome the button. */
+const TAKERS = {
+  WebKit: "[tabindex], input",
+  Chrome: "[tabindex], input, button",
+};
+
+/** A finger's tap on `el`, or a mouse's, its `mousedown` moving the focus where nothing prevents that. */
+function tap(
+  el: HTMLElement,
+  takers: string = TAKERS.WebKit,
+  pointerType = "touch",
+) {
+  fireEvent.pointerDown(el, { button: 0, pointerType });
+  fireEvent.pointerUp(el, { button: 0, pointerType });
+  if (fireEvent.mouseDown(el, { button: 0 }))
+    act(() => el.closest<HTMLElement>(takers)?.focus());
+  fireEvent.mouseUp(el, { button: 0 });
+  fireEvent.click(el, { button: 0 });
+}
+
+describe("a finger on a toast as the reader types (UI-796)", () => {
+  /** With the focus in a field, and how often that has lost it. */
+  async function typing(ui: ReactElement = <Toaster />) {
+    render(
+      <>
+        <textarea aria-label="Comment" />
+        {ui}
+      </>,
+    );
+    const field = screen.getByLabelText("Comment");
+    act(() => field.focus());
+    const left = vi.fn();
+    field.addEventListener("blur", left);
+    return { field, left };
+  }
+
+  it.each(Object.entries(TAKERS))(
+    "leaves the focus in the field, and the keyboard up, in %s",
+    async (_, takers) => {
+      const { field, left } = await typing();
+      const { onUndo, undo, region } = await raiseToast();
+      tap(undo, takers);
+      expect(onUndo).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(region.contains(undo)).toBe(false));
+      expect(document.activeElement).toBe(field);
+      expect(left).not.toHaveBeenCalled();
+    },
+  );
+
+  it("so does one on its words, and on one at the head of the window", async () => {
+    const { field, left } = await typing(<Toaster position="top-center" />);
+    const { undo } = await raiseToast();
+    tap(screen.getByText("Label removed"));
+    tap(undo);
+    expect(document.activeElement).toBe(field);
+    expect(left).not.toHaveBeenCalled();
+  });
+
+  it("so does one on a button of an app's own toast, but not on a field in it", async () => {
+    const { field, left } = await typing();
+    const onOpen = vi.fn();
+    act(() => {
+      toast.custom(
+        () => (
+          <div>
+            <button type="button" onClick={onOpen}>
+              Open
+            </button>
+            <input aria-label="Reply" />
+          </div>
+        ),
+        { duration: Number.POSITIVE_INFINITY },
+      );
+    });
+    tap(await screen.findByRole("button", { name: "Open" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(left).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(field);
+    const reply = screen.getByLabelText("Reply");
+    tap(reply);
+    expect(document.activeElement).toBe(reply);
+  });
+
+  it("so does one over a dialog that is typed in", async () => {
+    const { onUndo, undo } = await openWithToast(LAYERS[0] as Layer);
+    const name = screen.getByLabelText("Name");
+    act(() => name.focus());
+    const left = vi.fn();
+    name.addEventListener("blur", left);
+    tap(undo);
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(left).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+  });
+
+  it("a mouse takes the focus as it did, and it comes back", async () => {
+    const { field } = await typing();
+    const { undo, region } = await raiseToast();
+    fireEvent.pointerDown(undo, { button: 0, pointerType: "mouse" });
+    expect(fireEvent.mouseDown(undo, { button: 0 })).toBe(true);
+    act(() => undo.focus());
+    fireEvent.click(undo);
+    await waitFor(() => expect(region.contains(undo)).toBe(false));
+    await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  it("nothing is prevented where nothing is typed", async () => {
+    render(
+      <>
+        <button type="button">Archive</button>
+        <Toaster />
+      </>,
+    );
+    act(() => screen.getByRole("button", { name: "Archive" }).focus());
+    const { undo } = await raiseToast();
+    fireEvent.pointerDown(undo, { button: 0, pointerType: "touch" });
+    expect(fireEvent.mouseDown(undo, { button: 0 })).toBe(true);
+  });
+});
+
 describe.each([
   { realm: false, where: "" },
   { realm: true, where: ", of its own realm" },

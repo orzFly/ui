@@ -12,6 +12,7 @@ import {
 import { DismissableLayer } from "radix-ui/internal";
 import { useEffect, useState } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { mayBeTyping } from "../lib/keyboard.ts";
 import { isElement, isNode } from "../lib/other-window.ts";
 import { keepToastsClear } from "../lib/toast-clearance.ts";
 import { addToastRegion } from "../lib/toast-region.ts";
@@ -102,6 +103,51 @@ function useFocusReturn(region: HTMLElement | null) {
   }, [region]);
 }
 
+/** What takes the focus for itself as it is pressed: a field of an app's own toast, a label of one, a player. */
+const TAKES_FOCUS =
+  "input, select, textarea, label, iframe, audio, video, embed, object";
+
+/**
+ * Leaves the focus in the field that is typed in while a finger presses what is in the toasts, so that the
+ * phone's keyboard stays (UI-796). A press took it to the toast, as WebKit looks for the first element round
+ * a button that takes the focus and Chrome gives it to the button, and the keyboard went. Given back once
+ * the toast had gone, it brought no keyboard on an iPhone, which has one come up for a finger only.
+ *
+ * A finger's press comes as a `mousedown` once it is lifted, and the click after it, and a pull on the toast
+ * goes by the pointer: neither minds that the first is prevented. A mouse's press is as it was.
+ */
+function useTypingGoesOn(region: HTMLElement | null) {
+  useEffect(() => {
+    if (region === null) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let isFinger = false;
+    region.addEventListener(
+      "pointerdown",
+      ({ pointerType }) => {
+        isFinger = pointerType === "touch" || pointerType === "pen";
+      },
+      { capture: true, passive: true, signal },
+    );
+    region.addEventListener(
+      "mousedown",
+      (event) => {
+        const { ownerDocument: doc } = region;
+        if (!isFinger || !mayBeTyping(doc)) return;
+        if (region.contains(doc.activeElement)) return;
+        const [target] = event.composedPath();
+        const isOwn =
+          isElement(target) &&
+          (target.closest(TAKES_FOCUS) !== null ||
+            (target as HTMLElement).isContentEditable);
+        if (!isOwn) event.preventDefault();
+      },
+      { capture: true, signal },
+    );
+    return () => controller.abort();
+  }, [region]);
+}
+
 /**
  * Over an open overlay as anywhere else: a toast takes the pointer and its
  * action runs, a press on it closes no menu or dialog, and the hotkey
@@ -109,8 +155,9 @@ function useFocusReturn(region: HTMLElement | null) {
  * They stand clear of the rows of a menu or a list and of a dialog's or a
  * sheet's buttons, moving up while one is open under them.
  *
- * Over a phone's keyboard they stand clear of the line that is typed on too.
- * Where that leaves less than 200px of the window, as on its side, a toast is
+ * A finger on one leaves the focus in the field that is typed in, and the
+ * keyboard up. Over that keyboard they stand clear of the line that is typed on
+ * too. Where it leaves less than 200px of the window, as on its side, a toast is
  * one line, its title and its buttons; its description is still read out. One
  * an app draws itself (`toast.custom`) is marked `data-one-line` for as long,
  * for the app to lay out as one.
@@ -127,6 +174,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     [region],
   );
   useFocusReturn(region);
+  useTypingGoesOn(region);
 
   return (
     // A branch of every Radix layer: a press or the focus in it is not
