@@ -409,6 +409,9 @@ In `@orz/ui`, and in every package but for the above:
   element inherits, so the first of a kind to come and the last to go restyle the whole page; the hook
   has one of each stand there. A kind an overlay newly listens for on either is added to its list, never
   one that is not passive for `wheel`, `touchstart` or `touchmove`.
+  With them, on an iPhone, `dropSlideClicks` (`src/lib/slide-click.ts`) drops the click Safari sends after a
+  scroll, for the whole page. It goes by the press, `pointercancel` against `pointerup`: a part whose own
+  gesture ends in a `pointercancel` gets no click after it.
 - A word or an icon in a status's colour or the primary is drawn in its ink, `text-destructive-ink`,
   `text-primary-ink`; the token itself fills and edges. What lies higher than a card, an overlay, a row lit or picked, hands its quiet words
   down as `--orz-muted-foreground: var(--orz-muted-foreground-raised)`, beside its fill. A control found

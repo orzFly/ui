@@ -434,6 +434,12 @@ follows a path or needs two fingers works with a single pointer too
 the finger lifts, not when it lands, so a finger that lands on the wrong control can slide off;
 @orz/ui's buttons already do.
 
+On an iPhone a short slide that begins at a scroller's lower or right edge ends in a click as well:
+Safari sends one to where the finger came down, and presses the **Save** that was there. A page with
+any overlay of the library's in it, a tooltip nobody has opened included, drops that click, in the
+app's own scrollers too, and every tap still counts. A page with none calls `dropSlideClicks()` from
+`@orz/ui/lib/slide-click` once, as it starts.
+
 In the example at the top, archive a conversation from its `⋯` menu: the toast that says so can be
 swiped away, leaves on its own, and holds the **Undo**.
 

@@ -483,8 +483,8 @@ function holdPage(): () => void {
 }
 
 /** Whether the page has the rules this counts on, and so is one of the app's own. */
-export const hasRules = () =>
-  getComputedStyle(root()).getPropertyValue(RULES).trim() !== "";
+export const hasRules = (of: Document = document) =>
+  getComputedStyle(of.documentElement).getPropertyValue(RULES).trim() !== "";
 
 /** What makes an element stack what it holds by itself, and its value where it does not. */
 const FLAT: Record<string, string> = {
