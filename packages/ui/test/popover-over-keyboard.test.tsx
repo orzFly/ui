@@ -17,7 +17,15 @@ import { safariFocus } from "./safari-focus.ts";
 const noop = () => {};
 const UP = { ...AT_REST, innerHeight: 448, height: 383 };
 /** Where each stands in the page, which is scrolled by `scrolled`; a pinned trigger stays. */
-let places: { trigger: number; popover: number; tall: number };
+let places: {
+  trigger: number;
+  popover: number;
+  tall: number;
+  /** How tall Radix says it may be, by the room on its side of the trigger; no less than it is when left out. */
+  room?: number;
+};
+/** How it says so, which the base file's `max-height` goes by. */
+const ROOM = "--radix-popover-content-available-height";
 let scrolled = 0;
 let page = 5000;
 
@@ -80,6 +88,9 @@ const heightOf = (el: Element) =>
     ? Math.min(
         places.tall,
         Number.parseFloat((el as HTMLElement).style.maxHeight) || places.tall,
+        // What Radix writes there is a variable of its own, and no number.
+        Number.parseFloat((el as HTMLElement).style.getPropertyValue(ROOM)) ||
+          (places.room ?? places.tall),
       )
     : 0;
 const content = () => screen.getByRole("dialog");
@@ -235,6 +246,53 @@ it("on its side a phone has room for the popover alone, which comes up itself", 
   expect(content().style.maxHeight).toBe("110px");
   const { top, bottom } = content().getBoundingClientRect();
   expect([top, bottom]).toEqual([8, 118]);
+});
+
+describe("beside a trigger near the window's upper edge, a phone on its side (UI-784)", () => {
+  const SIDE = { height: 106 };
+  const room = () => content().style.getPropertyValue(ROOM);
+  const edges = () => {
+    const { top, bottom } = content().getBoundingClientRect();
+    return [top, bottom];
+  };
+  beforeEach(onPhone);
+
+  it("it has all the room there is, not the strip over the trigger", async () => {
+    places = { trigger: 55, popover: 8, tall: 82, room: 43 };
+    await opened(<Rename style={PINNED} />, () => phone(SIDE, "resize"));
+    expect(room()).toBe("90px");
+    expect(edges()).toEqual([8, 90]);
+    // By the room, not by a height that would beat the caller's own cap.
+    expect(content().style.maxHeight).toBe("");
+  });
+
+  it("one taller than that is as tall as that", async () => {
+    places = { trigger: 55, popover: 8, tall: 210, room: 43 };
+    await opened(<Rename style={PINNED} />, () => phone(SIDE, "resize"));
+    expect(edges()).toEqual([8, 98]);
+  });
+
+  it("Radix has its own say again once the keyboard has gone", async () => {
+    places = { trigger: 55, popover: 8, tall: 82, room: 43 };
+    render(<Rename style={PINNED} />);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    const was = room();
+    act(() => phone(SIDE, "resize"));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(room()).not.toBe(was);
+    screen.getByLabelText("Name").blur();
+    phone(AT_REST, "resize");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(room()).toBe(was);
+  });
+
+  it("one with room for a field beside its trigger stays beside it, and scrolls", async () => {
+    // Held upright, under a bar at the top of the window: 100 are left there, of 367.
+    places = { trigger: 240, popover: 275, tall: 300, room: 100 };
+    await opened(<Rename style={PINNED} />);
+    expect(room()).not.toMatch(/px$/);
+    expect(edges()).toEqual([275, 375]);
+  });
 });
 
 describe("on another phone, or none", () => {

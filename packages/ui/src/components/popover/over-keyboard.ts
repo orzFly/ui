@@ -20,6 +20,9 @@ const EDGE = 8;
 /** The least a popover is left beside its trigger: a field and its label, with room round them. */
 const LEAST = 96;
 
+/** How Radix tells a popover the room on its side of the trigger, which its height goes by, and a caller's own. */
+const ROOM = "--radix-popover-content-available-height";
+
 type Strip = ViewportStrips["shown"];
 
 /**
@@ -34,6 +37,7 @@ type Strip = ViewportStrips["shown"];
  * the reader has scrolled it meanwhile. Pinned to the window, a bar at its foot, it goes nowhere by that. The
  * popover comes up over the keys by itself then, and is no taller than what they leave; so it does where the
  * page has not that far to go, and on a phone on its side, where its trigger beside it would leave it no room.
+ * It lies over the trigger then, if it has to.
  * Either way it is placed by Radix still, again as anything moves, and only what
  * is left to do is written on it.
  */
@@ -86,6 +90,7 @@ export function useOverKeyboard(
       if (isHeld) {
         const strip = { top: shown.top + EDGE, foot: shown.foot - EDGE };
         const most = strip.foot - strip.top;
+        giveRoom(surface, most, written);
         giveWay(surface, most, strip, written.write, readAgain);
       }
       showFieldIn(surface);
@@ -139,6 +144,21 @@ export function useOverKeyboard(
       stop();
     };
   }, [surface, active, anchor, trigger]);
+}
+
+/**
+ * Has `surface` as tall as all of what is in sight where Radix left it next to nothing: between the window's
+ * upper edge and a trigger in a pinned bar there were 43 of 90 pixels, and its button was cut off (UI-784). It
+ * is the room that is told anew, so a height of the caller's own still holds.
+ */
+function giveRoom(
+  surface: HTMLElement,
+  most: number,
+  written: WrittenOver,
+): void {
+  const beside = surface.offsetHeight;
+  written.write(surface, ROOM, `${most}px`);
+  if (beside >= Math.min(surface.offsetHeight, LEAST)) written.undo();
 }
 
 /**
