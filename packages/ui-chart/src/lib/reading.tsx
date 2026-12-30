@@ -1,3 +1,4 @@
+import { windowOf } from "@orz/ui/lib/other-window";
 import * as React from "react";
 
 /** How the row being read came to be read. */
@@ -57,6 +58,31 @@ function focusVisible(element: Element) {
 }
 
 /**
+ * Asks `take` at each Escape pressed with the focus in `ref`, and keeps the key from everything
+ * else where it returns true. Caught on its way down from the window: a Dialog around the chart
+ * hears it on the document in the same phase, and would close before a handler on the chart ran.
+ */
+export function useEscape(
+  ref: React.RefObject<HTMLElement | null>,
+  take: () => boolean,
+) {
+  const latest = React.useRef(take);
+  latest.current = take;
+  React.useEffect(() => {
+    const view = windowOf(ref.current);
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !ref.current) return;
+      if (!event.composedPath().includes(ref.current)) return;
+      if (!latest.current()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    view.addEventListener("keydown", key, true);
+    return () => view.removeEventListener("keydown", key, true);
+  }, [ref]);
+}
+
+/**
  * The handlers of the element around a chart's plot, through which a pointer, a finger and the
  * keys read a row. A pointer reads the row under it and stops off the plot; a finger reads the
  * row it presses, follows a drag, keeps the row once lifted, and lets it go on a second press of
@@ -92,6 +118,12 @@ export function useReadingInput<T extends HTMLElement>({
     document.addEventListener("pointerdown", away, true);
     return () => document.removeEventListener("pointerdown", away, true);
   }, [via, plotRef]);
+  // Nothing read, Escape is the page's: a dialog's to close.
+  useEscape(plotRef, () => {
+    if (index === null) return false;
+    reading.read(null, "keys");
+    return true;
+  });
   const lift = () => {
     touching.current = false;
   };
@@ -125,8 +157,7 @@ export function useReadingInput<T extends HTMLElement>({
     onPointerCancel: lift,
     onKeyDown: (event: React.KeyboardEvent<T>) => {
       const next = keyTarget(event.key, index, count, layout);
-      // Nothing read, Escape is the page's: a dialog's to close.
-      if (next === undefined || (next === null && index === null)) return;
+      if (next === undefined) return;
       event.preventDefault();
       reading.read(next, "keys");
     },
@@ -145,17 +176,16 @@ export type KeyLayout = "row" | "column" | "weeks";
 
 /**
  * The row a key moves the reading to, from `index` (the last row when none is read), among
- * `count`: `null` for Escape, which stops reading, and `undefined` for a key that moves nothing.
- * ← and → step a row; in a `column` ↑ and ↓ do too; in `weeks`, a column a week and a row a
- * day of the week, ← and → step a week and ↑ and ↓ a day. Home and End go to either end.
+ * `count`: `undefined` for a key that moves nothing. ← and → step a row; in a `column` ↑ and ↓
+ * do too; in `weeks`, a column a week and a row a day of the week, ← and → step a week and ↑
+ * and ↓ a day. Home and End go to either end.
  */
 export function keyTarget(
   key: string,
   index: number | null,
   count: number,
   layout: KeyLayout = "row",
-): number | null | undefined {
-  if (key === "Escape") return null;
+): number | undefined {
   if (count === 0) return undefined;
   if (key === "Home") return 0;
   if (key === "End") return count - 1;

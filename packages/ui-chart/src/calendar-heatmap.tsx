@@ -21,7 +21,7 @@ import {
 import { seriesColor } from "./lib/color.ts";
 import { defaultValueWriter, VALUE_LABELS, valueText } from "./lib/format.ts";
 import { levelBounds, levelOf, levelRanges, shadeOf } from "./lib/levels.ts";
-import { keyTarget, useReading } from "./lib/reading.tsx";
+import { keyTarget, useEscape, useReading } from "./lib/reading.tsx";
 import { READOUT_EDGE, ReadoutBox, roomAbove } from "./lib/readout.tsx";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import type { Weekday } from "./lib/time-ticks.ts";
@@ -159,6 +159,12 @@ export function CalendarHeatmap({
 
   const reading = useReading({ active, onActiveChange, count });
   const { index, via } = reading;
+  // Nothing read, Escape is the page's: a dialog's to close.
+  useEscape(scrollerRef, () => {
+    if (index === null) return false;
+    reading.read(null, "keys");
+    return true;
+  });
   const latest = React.useRef(reading);
   latest.current = reading;
   React.useEffect(() => {
@@ -311,7 +317,7 @@ export function CalendarHeatmap({
           onKeyDown={(event) => {
             if (!drawn) return;
             const next = keyTarget(event.key, index, count, "weeks");
-            if (next === undefined || (next === null && index === null)) return;
+            if (next === undefined) return;
             event.preventDefault();
             reading.read(next, "keys");
           }}

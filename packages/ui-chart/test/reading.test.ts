@@ -19,8 +19,8 @@ describe("keyTarget", () => {
     expect(keyTarget("ArrowRight", null, 14)).toBe(13);
   });
 
-  it("stops reading on Escape", () => {
-    expect(keyTarget("Escape", 5, 14)).toBeNull();
+  it("leaves Escape to useEscape", () => {
+    expect(keyTarget("Escape", 3, 10)).toBeUndefined();
   });
 
   it("leaves ↑ and ↓ to the page on a chart of rows side by side", () => {
