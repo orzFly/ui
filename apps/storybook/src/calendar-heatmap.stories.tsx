@@ -18,14 +18,8 @@ const withFixtureNow: Decorator = (Story, { parameters }) => (
   </TimestampProvider>
 );
 
-/**
- * The heatmaps here are named by `aria-label`, which a story of several gives each, and hold what is
- * read and selected themselves: Storybook's types take one of a union's shapes.
- */
-type Props = Extract<
-  CalendarHeatmapProps,
-  { "aria-label": string; link?: undefined; onSelectedChange?: undefined }
->;
+/** The heatmaps here are named by `aria-label`, which a story of several gives each. */
+type Props = Extract<CalendarHeatmapProps, { "aria-label": string }>;
 
 /** Five weeks: a day not known, days of none, and each of the four shades. */
 const MATRIX_DAYS = signInYear.slice(-35).map((day, i) => ({

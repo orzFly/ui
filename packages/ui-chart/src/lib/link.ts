@@ -43,23 +43,32 @@ export interface ChartLink {
   readonly [LINKED]: true;
 }
 
-/** What is read and selected is the app's own on each chart, or a link's on all it is given to. */
-export type Held =
-  | {
-      /**
-       * What `useLinkedCharts` gives: what is read and what is selected are then the link's, the same
-       * on every chart it is given to.
-       */
-      link: ChartLink;
-      active?: undefined;
-      selected?: undefined;
-      onSelectedChange?: undefined;
-    }
-  | (SpanSelection & {
-      link?: undefined;
-      /** The index in `data` of the row read, `null` for none. Given, the reading is the app's. */
-      active?: number | null;
-    });
+/**
+ * What a chart takes to be read and selected with. Each is optional by itself, and no two shut one
+ * another out in the types: a union of the ways they go together would keep an app from wrapping a
+ * chart with `Omit` or `extends`.
+ */
+export interface SpanProps {
+  /**
+   * What `useLinkedCharts` gives: what is read and what is selected are then the link's, the same on
+   * every chart it is given to, and the chart's own `active`, `selected` and `onSelectedChange` are
+   * not looked at.
+   */
+  link?: ChartLink;
+  /** The index in `data` of the row read, `null` for none. Given, the reading is the app's. */
+  active?: number | null;
+  /**
+   * The stretch of time selected, `null` for none: the app's, and drawn as it says. The chart draws
+   * what of it lies in its own time.
+   */
+  selected?: TimeSpan | null;
+  /**
+   * The reader settled on a stretch, in milliseconds, or cleared it: called once, as a press or a key
+   * is let go. Given, the chart lets a reader select. It keeps nothing itself: without `selected`
+   * what the reader selects is drawn as they do, and gone once they let go.
+   */
+  onSelectedChange?: (selected: TimeSpan<number> | null) => void;
+}
 
 export interface LinkState {
   /** What is read, on a link: the app's where it holds that (`held`), else a chart's own. */
@@ -77,7 +86,7 @@ export interface LinkState {
 }
 
 /** What an app gives a link, as the link keeps it. */
-const given = ({
+const takenFrom = ({
   selected,
   onSelectedChange,
   active,
@@ -107,7 +116,7 @@ export class Link implements ChartLink {
   constructor(options: LinkedChartsOptions) {
     // From the first, so the server draws what is selected.
     this.state = {
-      ...given(options),
+      ...takenFrom(options),
       active: activeOf(options.active),
       reader: null,
       draft: null,
@@ -120,7 +129,7 @@ export class Link implements ChartLink {
     this.settled = options.onSelectedChange;
     this.asked = options.onActiveChange;
     const { state } = this;
-    const next = given(options);
+    const next = takenFrom(options);
     const active = next.held ? activeOf(options.active) : state.active;
     if (
       next.held === state.held &&
@@ -182,20 +191,22 @@ export interface Selection extends LinkState {
  * props'. With no `rows` of any length there is nothing on it to select.
  */
 export function useSelection(
-  shared: ChartLink | undefined,
-  own: SpanSelection,
+  {
+    link: shared,
+    selected: given,
+    onSelectedChange,
+  }: Pick<SpanProps, "link" | "selected" | "onSelectedChange">,
   rows: boolean,
 ): Selection {
   const [alone] = React.useState(() => new Link({}));
   const [me] = React.useState(() => ({}));
   const link = shared ? (shared as Link) : alone;
-  const { onSelectedChange } = own;
   React.useLayoutEffect(() => {
     alone.settled = onSelectedChange;
   });
   const state = React.useSyncExternalStore(link.subscribe, link.get, link.get);
   // The same stretch for as long as it is the same time, in whatever form an app writes it anew.
-  const [start, end] = spanOf(own.selected) ?? [];
+  const [start, end] = spanOf(given) ?? [];
   const selected = React.useMemo<Span | null>(
     () => (start === undefined || end === undefined ? null : [start, end]),
     [start, end],

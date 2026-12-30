@@ -532,6 +532,47 @@ describe("what is selected on one chart", () => {
   });
 });
 
+describe("a chart with a link and props of its own", () => {
+  it("goes by the link", () => {
+    const own = vi.fn();
+    const told = vi.fn();
+    function App() {
+      const link = useLinkedCharts({
+        selected: { start: FIRST, end: FIRST + DAY },
+        onSelectedChange: told,
+      });
+      return inUtc(
+        <CalendarHeatmap
+          aria-label="Days"
+          data={DAYS}
+          label="Days"
+          weekStart={1}
+          link={link}
+          active={9}
+          selected={{ start: FIRST + 8 * DAY, end: FIRST + 9 * DAY }}
+          onSelectedChange={own}
+        />,
+      );
+    }
+    const { container } = render(<App />);
+    expect(read(container)).toBeUndefined();
+    expect(
+      container
+        .querySelector(".orz-calendar-heatmap-selection-edge")
+        ?.getAttribute("d"),
+    ).toBe("M0,0L1,0L1,1L0,1Z");
+    const slider = container.querySelector("[role=slider]") as HTMLElement;
+    fireEvent.keyDown(slider, { key: "End" });
+    expect(read(container)).toBe("20");
+    fireEvent.keyDown(slider, { key: "Enter" });
+    expect(told).toHaveBeenCalledWith({
+      start: FIRST + 20 * DAY,
+      end: FIRST + 21 * DAY,
+    });
+    expect(own).not.toHaveBeenCalled();
+  });
+});
+
 describe("a link on the server", () => {
   function App() {
     const link = useLinkedCharts({

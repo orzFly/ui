@@ -31,8 +31,7 @@ import {
 } from "./lib/format.ts";
 import { levelBounds, levelOf, levelRanges, shadeOf } from "./lib/levels.ts";
 import {
-  type Held,
-  type SpanSelection,
+  type SpanProps,
   selectionText,
   useLinkedReading,
   useSelection,
@@ -97,7 +96,7 @@ export interface CalendarHeatmapLabels {
  */
 export type CalendarHeatmapProps = RootProps &
   Named &
-  Held & {
+  SpanProps & {
     /** Consecutive days, earliest first: a year, as a rule. */
     data: readonly CalendarDay[];
     /** The table's header over the counts, such as "Sign-ins". */
@@ -159,7 +158,7 @@ export function CalendarHeatmap({
   link,
   active,
   onActiveChange,
-  selected: given,
+  selected,
   onSelectedChange,
   loading = false,
   empty,
@@ -228,7 +227,9 @@ export function CalendarHeatmap({
   // Each day's own time, worked out only where something may be selected in it or read beside it.
   const { timeZone } = useTimestampOptions();
   const timed =
-    link !== undefined || onSelectedChange !== undefined || given !== undefined;
+    link !== undefined ||
+    onSelectedChange !== undefined ||
+    selected !== undefined;
   const spans = React.useMemo(() => {
     if (!timed) return [];
     const own = data.map(({ start, end }) =>
@@ -238,8 +239,7 @@ export function CalendarHeatmap({
     return own.map((span, i) => span ?? (here[i] as Span));
   }, [timed, data, dates, timeZone]);
   const selection = useSelection(
-    link,
-    { selected: given, onSelectedChange } as SpanSelection,
+    { link, selected, onSelectedChange },
     wholeOf(spans) !== null,
   );
   const { draft, selectable } = selection;

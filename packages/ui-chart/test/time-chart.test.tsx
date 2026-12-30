@@ -1151,6 +1151,18 @@ describe("TimeChart", () => {
       expect(ground(container)).toEqual([2, 4]);
     });
 
+    it("tells the app and keeps nothing where it is not given what is selected", async () => {
+      const told = vi.fn();
+      const { container } = await draw({ onSelectedChange: told });
+      expect(surface(container).getAttribute("role")).toBe("slider");
+      press(container, 6);
+      go(container, 9);
+      expect(ground(container)).toEqual([6, 10]);
+      lift(container, 9);
+      expect(told.mock.calls).toEqual([[from(6, 9)]]);
+      expect(ground(container)).toBeNull();
+    });
+
     describe("by a finger", () => {
       const finger = { pointerType: "touch" };
       afterEach(() => {

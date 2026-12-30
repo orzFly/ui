@@ -1,10 +1,15 @@
 import { describe, expectTypeOf, it } from "vitest";
+import {
+  CalendarHeatmap,
+  type CalendarHeatmapProps,
+} from "../src/calendar-heatmap.tsx";
 import type { Named, NumericKeys, StringKeys } from "../src/lib/types.ts";
 import type { ChartLink, LinkedChartsOptions } from "../src/linked-charts.ts";
-import type {
-  TimeChartProps,
-  TimeChartSeries,
-  TimeSpan,
+import {
+  TimeChart,
+  type TimeChartProps,
+  type TimeChartSeries,
+  type TimeSpan,
 } from "../src/time-chart.tsx";
 
 type Row = {
@@ -77,56 +82,72 @@ describe("a chart's series", () => {
   });
 });
 
-describe("a chart's selection", () => {
-  type Common = Pick<
-    TimeChartProps<Row> & { "aria-label": string },
-    "aria-label" | "data" | "series"
-  >;
-  const common: Common = { "aria-label": "A", data: [], series: [] };
+describe("a chart's props", () => {
   const onSelectedChange = (_: TimeSpan<number> | null) => {};
+  const common = { "aria-label": "A", data: [], series: [] };
 
-  it("goes with what hears of its changes, `null` for none", () => {
-    const both = { ...common, selected: null, onSelectedChange };
-    expectTypeOf(both).toExtend<TimeChartProps<Row>>();
+  // Each a way an app wraps a chart, which a union of shapes more than its name's two would break.
+  it("are wrapped by a component that names the chart itself", () => {
+    type Time = Omit<TimeChartProps<Row>, "aria-label" | "aria-labelledby">;
+    const time = (props: Time) =>
+      TimeChart<Row>({ "aria-label": "A", ...props });
+    expectTypeOf(time).parameter(0).toEqualTypeOf<Time>();
+    type Days = Omit<CalendarHeatmapProps, "aria-label" | "aria-labelledby">;
+    const days = (props: Days) =>
+      CalendarHeatmap({ "aria-label": "A", ...props });
+    expectTypeOf(days).parameter(0).toEqualTypeOf<Days>();
+  });
+
+  it("are taken by their name, and wrapped by a component with a prop fewer or more", () => {
+    type Time = Extract<TimeChartProps<Row>, { "aria-label": string }>;
+    const time = (props: Omit<Time, "series">) =>
+      TimeChart<Row>({ ...props, series: [] });
+    expectTypeOf(time).returns.toEqualTypeOf<
+      ReturnType<typeof TimeChart<Row>>
+    >();
+    interface NotedTime extends Time {
+      note: string;
+    }
+    const noted = ({ note: _, ...props }: NotedTime) => TimeChart<Row>(props);
+    expectTypeOf(noted).parameter(0).toExtend<Time>();
+    type Days = Extract<CalendarHeatmapProps, { "aria-label": string }>;
+    const days = (props: Omit<Days, "label">) =>
+      CalendarHeatmap({ ...props, label: "A" });
+    expectTypeOf(days).returns.toEqualTypeOf<
+      ReturnType<typeof CalendarHeatmap>
+    >();
+    interface NotedDays extends Days {
+      note: string;
+    }
+    const notedDays = ({ note: _, ...props }: NotedDays) =>
+      CalendarHeatmap(props);
+    expectTypeOf(notedDays).parameter(0).toExtend<Days>();
+  });
+
+  it("take what is selected in any form of time, and each of the rest by itself", () => {
+    type Props = TimeChartProps<Row>;
+    expectTypeOf(common).toExtend<Props>();
+    expectTypeOf({ ...common, active: 2 }).toExtend<Props>();
     expectTypeOf({
       ...common,
       selected: { start: new Date(), end: "2026-12-01" },
-    }).toExtend<TimeChartProps<Row>>();
-    expectTypeOf(common).toExtend<TimeChartProps<Row>>();
-  });
-
-  it("is asked for where the reader may change it", () => {
-    expectTypeOf({ ...common, onSelectedChange }).not.toExtend<
-      TimeChartProps<Row>
-    >();
+    }).toExtend<Props>();
     expectTypeOf({
       ...common,
-      selected: undefined,
+      selected: null,
       onSelectedChange,
-    }).not.toExtend<TimeChartProps<Row>>();
+    }).toExtend<Props>();
+    expectTypeOf({ ...common, onSelectedChange }).toExtend<Props>();
+    expectTypeOf({
+      ...common,
+      link: {} as ChartLink,
+      selected: null,
+    }).toExtend<Props>();
   });
 });
 
-describe("a chart's link", () => {
-  const common = { "aria-label": "A", data: [], series: [] };
-  const link = {} as ChartLink;
-
-  it("takes the place of what the chart would hold itself", () => {
-    expectTypeOf({ ...common, link }).toExtend<TimeChartProps<Row>>();
-    expectTypeOf({ ...common, active: 2 }).toExtend<TimeChartProps<Row>>();
-    expectTypeOf({ ...common, link, selected: null }).not.toExtend<
-      TimeChartProps<Row>
-    >();
-    expectTypeOf({ ...common, link, active: 2 }).not.toExtend<
-      TimeChartProps<Row>
-    >();
-  });
-
-  it("is no object of an app's own", () => {
-    expectTypeOf({}).not.toExtend<ChartLink>();
-  });
-
-  it("takes what is selected with what hears of it", () => {
+describe("what useLinkedCharts takes and gives", () => {
+  it("is what is selected with what hears of it", () => {
     const onSelectedChange = (_: TimeSpan<number> | null) => {};
     expectTypeOf({}).toExtend<LinkedChartsOptions>();
     expectTypeOf({
@@ -134,6 +155,10 @@ describe("a chart's link", () => {
       onSelectedChange,
     }).toExtend<LinkedChartsOptions>();
     expectTypeOf({ onSelectedChange }).not.toExtend<LinkedChartsOptions>();
+  });
+
+  it("is a link, and no object of an app's own", () => {
+    expectTypeOf({}).not.toExtend<ChartLink>();
   });
 });
 

@@ -40,8 +40,7 @@ import {
 import { Hatch } from "./lib/hatch.tsx";
 import { Legend } from "./lib/legend.tsx";
 import {
-  type Held,
-  type SpanSelection,
+  type SpanProps,
   selectionText,
   useLinkedReading,
   useSelection,
@@ -173,7 +172,7 @@ const LABELS: TimeChartLabels = {
  */
 export type TimeChartProps<Row extends TimeChartRow> = RootProps &
   Named &
-  Held & {
+  SpanProps & {
     data: readonly Row[];
     series: readonly (TimeChartSeries<Row> | TimeChartBand<Row>)[];
     /**
@@ -266,7 +265,7 @@ export function TimeChart<Row extends TimeChartRow>({
   link,
   active,
   onActiveChange,
-  selected: given,
+  selected,
   onSelectedChange,
   loading = false,
   empty,
@@ -393,8 +392,7 @@ export function TimeChart<Row extends TimeChartRow>({
     [starts, ends, bucketed],
   );
   const selection = useSelection(
-    link,
-    { selected: given, onSelectedChange } as SpanSelection,
+    { link, selected, onSelectedChange },
     wholeOf(spans) !== null,
   );
   const alone = useReading({ active, onActiveChange, count });
