@@ -79,12 +79,17 @@ function letterIn(
   return null;
 }
 
-/** `node` and every box around it, shadow hosts included. */
+/**
+ * `node` and every box around it as the page draws them: shadow hosts included, and of what a host
+ * takes into a slot (a diff's title), the slot and the shadow root it is in.
+ */
 export function boxesAround(node: Node): Set<Node> {
   const boxes = new Set<Node>();
   for (let at: Node | null = node; at !== null; ) {
     boxes.add(at);
-    at = isShadowRoot(at) ? at.host : at.parentNode;
+    at = isShadowRoot(at)
+      ? at.host
+      : ((at as Element).assignedSlot ?? at.parentNode);
   }
   return boxes;
 }

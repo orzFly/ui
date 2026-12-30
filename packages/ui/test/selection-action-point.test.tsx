@@ -208,6 +208,32 @@ describe("The bar beside picked words", () => {
       expect(el.style.top).toBe(`${last.bottom + GAP}px`);
     });
 
+    it("where it ends in the title a diff's host takes into a slot, with nothing of it picked (UI-783)", async () => {
+      show(
+        <>
+          <p id="a">{WORDS}</p>
+          <div id="host">
+            <div slot="title">
+              <span id="title">a.patch</span>
+            </div>
+          </div>
+        </>,
+        { a: set.a, title: { left: 120, top: 200 } },
+      );
+      const host = document.getElementById("host") as HTMLElement;
+      host.attachShadow({ mode: "open" }).innerHTML =
+        '<slot name="title"></slot><div>let a = 1;</div>';
+      const title = document.getElementById("title") as HTMLElement;
+      // happy-dom tells a slot what it takes, not what it takes which slot it is in.
+      Object.defineProperty(title.parentNode, "assignedSlot", {
+        value: host.shadowRoot?.querySelector("slot"),
+      });
+      const el = await pick([textOf("a"), 0], [title, 0]);
+      expect(aimOf(el)).toBe(last.x);
+      expect(el.style.top).toBe(`${last.bottom + GAP}px`);
+      expect(el.dataset.side).toBe("bottom");
+    });
+
     it("where it ends on a line feed, or on an empty line after it", async () => {
       show(<pre id="a">{"one two\n\nthree"}</pre>, {
         a: { left: 120, top: 100 },
