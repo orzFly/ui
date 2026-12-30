@@ -489,6 +489,28 @@ describe("HexEditor modifier keys", () => {
     expect(doc.canUndo).toBe(false);
   });
 
+  // ⌘← left to a Mac's browser would go back a page, and take the edits with it.
+  it("goes to the row's ends by ⌘← and ⌘→ on a Mac, as a field does, and moves by none elsewhere (UI-792)", () => {
+    const platform = onPlatform("MacIntel");
+    const { click, root, selection } = setup();
+    click(3);
+    const meta = (key: string) =>
+      fireEvent.keyDown(root, { key, metaKey: true });
+    expect(meta("ArrowLeft")).toBe(false);
+    expect(selection()).toEqual({ anchor: 0, focus: 0, pane: "hex" });
+    // At the row's start already, it goes back no page either.
+    expect(meta("ArrowLeft")).toBe(false);
+    expect(meta("ArrowRight")).toBe(false);
+    expect(selection()?.focus).toBe(8);
+    platform.mockReturnValue("Win32");
+    click(3);
+    expect(meta("ArrowLeft")).toBe(true);
+    expect(fireEvent.keyDown(root, { key: "ArrowLeft", altKey: true })).toBe(
+      true,
+    );
+    expect(selection()?.focus).toBe(3);
+  });
+
   it("leaves Alt to shortcuts elsewhere, and types AltGr", () => {
     onPlatform("Win32");
     const { click, root, bytes } = setup({ encoding: "utf-8" });

@@ -1098,7 +1098,9 @@ function ReorderItem({
             event.metaKey ||
             event.shiftKey ||
             (event.key !== "ArrowUp" && event.key !== "ArrowDown") ||
-            isTextEntry(event.target)
+            isTextEntry(event.target) ||
+            // A list or a menu opened from the row stands outside it, over the rows it would move.
+            !event.currentTarget.contains(event.target as Node)
           )
             return;
           // The nearest row's, when one Reorder sits in another's row.

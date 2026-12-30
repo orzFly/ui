@@ -23,6 +23,7 @@ import {
 import { usePointerHold } from "@orz/ui/hooks/use-pointer-hold";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { arrowAlong } from "@orz/ui/lib/direction";
+import { isShortcut } from "@orz/ui/lib/keyboard";
 import { isElement } from "@orz/ui/lib/other-window";
 import { slotOf } from "@orz/ui/names";
 import {
@@ -1162,6 +1163,7 @@ export function AttachmentViewer({
           // dialog, and its keys only reach here through React's tree.
           if (
             e.defaultPrevented ||
+            isShortcut(e) ||
             keepsArrowKeys(e.target) ||
             !e.currentTarget.contains(e.target as Node)
           )

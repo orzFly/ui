@@ -16,6 +16,7 @@ import {
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { finePointer } from "../lib/fine-pointer.ts";
 import { type MenuReturn, rememberMenu } from "../lib/focus-return.ts";
+import { asksForList, isShortcut } from "../lib/keyboard.ts";
 import { isModifiedClick } from "../lib/link.ts";
 import {
   documentOf,
@@ -36,6 +37,7 @@ import { steady } from "../lib/steady-rect.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { type PartState, partClass, slotOf } from "../names/index.ts";
+import { PlainKeys } from "./arrow-group/plain-keys.tsx";
 import { CheckboxMark } from "./checkbox/mark.tsx";
 import { MenuSheetEdge } from "./dialog/bar-edges.tsx";
 import {
@@ -392,6 +394,9 @@ function DropdownMenuTrigger({
   ref,
   onPointerDown,
   onClick,
+  onKeyDown,
+  asChild,
+  children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
   const context = useContext(OpenContext);
@@ -434,7 +439,17 @@ function DropdownMenuTrigger({
         if (context !== null && context.open !== next) context.setOpen(next);
       }}
       {...props}
-    />
+      asChild
+    >
+      <PlainKeys
+        as="button"
+        asChild={asChild}
+        takes={asksForList}
+        onAnyKeyDown={onKeyDown}
+      >
+        {children}
+      </PlainKeys>
+    </DropdownMenuPrimitive.Trigger>
   );
 }
 
@@ -493,6 +508,7 @@ function DropdownMenuContent({
   onCloseAutoFocus,
   onPointerDownCapture,
   onPointerDownOutside,
+  onKeyDown,
   onKeyDownCapture,
   container,
   ...props
@@ -627,16 +643,19 @@ function DropdownMenuContent({
         style={{ ...held, ...(sheet ? sheetStyle(style) : style) }}
         {...props}
         {...sheetForm}
+        asChild
       >
-        {sheetForm === null ? props.children : sheetForm.children}
-        <ToastRegionBranches />
-        {sheet && (
-          <MenuSheetEdge
-            open={menu?.open ?? false}
-            surface={surface}
-            into={into}
-          />
-        )}
+        <PlainKeys as="div" onAnyKeyDown={onKeyDown}>
+          {sheetForm === null ? props.children : sheetForm.children}
+          <ToastRegionBranches />
+          {sheet && (
+            <MenuSheetEdge
+              open={menu?.open ?? false}
+              surface={surface}
+              into={into}
+            />
+          )}
+        </PlainKeys>
       </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
@@ -945,6 +964,7 @@ function DropdownMenuSubTrigger({
   onKeyDown,
   onClickCapture,
   onClick,
+  asChild,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
   inset?: boolean;
@@ -1035,29 +1055,35 @@ function DropdownMenuSubTrigger({
         onFocus?.(event);
         if (sub?.open) sub.triggerFocused.current?.();
       }}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        pressedWith.current = null;
-        if (sub === null) return;
-        sub.opener.current = null;
-        const box = sub.box.current;
-        if (event.defaultPrevented || !sub.open || box === null) return;
-        if (!typesIntoBox(event)) return;
-        // The character follows the focus into the box. Stopped here, it
-        // never reaches the parent menu, whose jump to a row by its first
-        // letter would close the submenu.
-        box.focus({ preventScroll: true });
-        event.stopPropagation();
-      }}
+      asChild
     >
-      {/* Slottable, so `asChild` callers keep working: Slot takes exactly one
+      <PlainKeys
+        as="div"
+        asChild={asChild}
+        onAnyKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
+          onKeyDown?.(event);
+          pressedWith.current = null;
+          if (sub === null) return;
+          sub.opener.current = null;
+          const box = sub.box.current;
+          if (event.defaultPrevented || !sub.open || box === null) return;
+          if (!typesIntoBox(event)) return;
+          // The character follows the focus into the box. Stopped here, it
+          // never reaches the parent menu, whose jump to a row by its first
+          // letter would close the submenu.
+          box.focus({ preventScroll: true });
+          event.stopPropagation();
+        }}
+      >
+        {/* Slottable, so `asChild` callers keep working: Slot takes exactly one
           child, and the arrow beside `children` would be a second one. Wrapped,
           the arrow renders inside whatever element the caller passes in. */}
-      <Slot.Slottable>{children}</Slot.Slottable>
-      <ChevronRightIcon
-        data-slot={slotOf("dropdown-menu-sub-trigger-icon")}
-        className={partClass("dropdown-menu-sub-trigger-icon")}
-      />
+        <Slot.Slottable>{children}</Slot.Slottable>
+        <ChevronRightIcon
+          data-slot={slotOf("dropdown-menu-sub-trigger-icon")}
+          className={partClass("dropdown-menu-sub-trigger-icon")}
+        />
+      </PlainKeys>
     </DropdownMenuPrimitive.SubTrigger>
   );
 }
@@ -1242,6 +1268,8 @@ function useSubFilter(
   const onBoxKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     const rows = [...(list?.querySelectorAll<HTMLElement>(PICKABLE) ?? [])];
     const at = rows.findIndex((row) => row.id === highlight.id);
+    // The caret's, the browser's or the app's; Enter picks whatever is held.
+    if (isShortcut(event) && event.key !== "Enter") return;
     switch (event.key) {
       case "ArrowDown":
       case "ArrowUp": {
@@ -1511,6 +1539,7 @@ function DropdownMenuSubContent({
   empty,
   countLabel,
   ref,
+  onKeyDown,
   ...props
 }: SubContentProps & DropdownMenuSubFilterProps) {
   const menu = useContext(OpenContext);
@@ -1592,6 +1621,33 @@ function DropdownMenuSubContent({
     onEscapeKeyDown: onEscape,
     close: () => menu?.setOpen(false),
   });
+  const rows = filter ? filter.children : props.children;
+  const sheetForm = sheet
+    ? sheetProps({
+        title,
+        titleId,
+        handoff: false,
+        bar: (
+          <MenuSheetTitleBar
+            id={titleId}
+            title={title}
+            onBack={() => sub?.leave()}
+            onClose={() => menu?.setOpen(false)}
+          />
+        ),
+        children: filter ? (
+          rows
+        ) : (
+          <div
+            data-slot={slotOf("dropdown-menu-sheet-list")}
+            role="menu"
+            className={partClass("dropdown-menu-sheet-list")}
+          >
+            {rows}
+          </div>
+        ),
+      })
+    : null;
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot={slotOf("dropdown-menu-sub-content")}
@@ -1611,41 +1667,24 @@ function DropdownMenuSubContent({
         if (menu?.elsewhere) keysElsewhere(event);
       }}
       {...entryElsewhere(menu, filter !== null)}
-      {...(sheet && {
-        onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
-          props.onKeyDown?.(event);
-          if (event.defaultPrevented || event.key !== back) return;
+      {...sheetForm}
+      asChild
+    >
+      <PlainKeys
+        as="div"
+        onAnyKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
+          onKeyDown?.(event);
+          if (!sheet || event.defaultPrevented) return;
+          if (event.key !== back || isShortcut(event)) return;
           // Radix's own arrow back focuses the trigger at once, while the
           // menu around it is still hidden.
           event.preventDefault();
           sub?.leave();
-        },
-        ...sheetProps({
-          title,
-          titleId,
-          handoff: false,
-          bar: (
-            <MenuSheetTitleBar
-              id={titleId}
-              title={title}
-              onBack={() => sub?.leave()}
-              onClose={() => menu?.setOpen(false)}
-            />
-          ),
-          children: filter ? (
-            filter.children
-          ) : (
-            <div
-              data-slot={slotOf("dropdown-menu-sheet-list")}
-              role="menu"
-              className={partClass("dropdown-menu-sheet-list")}
-            >
-              {props.children}
-            </div>
-          ),
-        }),
-      })}
-    />
+        }}
+      >
+        {sheetForm?.children ?? rows}
+      </PlainKeys>
+    </DropdownMenuPrimitive.SubContent>
   );
 }
 

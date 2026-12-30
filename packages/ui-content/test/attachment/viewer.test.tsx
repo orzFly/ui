@@ -12,6 +12,7 @@ import {
   vi,
 } from "vitest";
 import { buttonCascaded, buttonPx, px } from "../../../ui/test/button-css.ts";
+import { keysTaken } from "../../../ui/test/keys-taken.ts";
 import {
   closeWindows,
   openWindow,
@@ -112,6 +113,14 @@ describe("AttachmentViewer paging", () => {
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
     expect(title()).toBe("c.txt");
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
+    expect(title()).toBe("b.txt");
+  });
+
+  // Alt and ← both went back a page and changed the file (UI-792).
+  it("pages by no arrow with Alt, Ctrl or ⌘ held, the browser's to go back by", () => {
+    render(<Controlled initial={{ items: ITEMS, index: 1 }} />);
+    const dialog = screen.getByRole("dialog");
+    expect(keysTaken(dialog, title)).toEqual([]);
     expect(title()).toBe("b.txt");
   });
 

@@ -29,6 +29,7 @@ import {
 import { usePointerHold } from "../hooks/use-pointer-hold.ts";
 import { arrowAlong, isRtl } from "../lib/direction.ts";
 import { finePointer } from "../lib/fine-pointer.ts";
+import { asksForList, isShortcut } from "../lib/keyboard.ts";
 import { isModifiedClick } from "../lib/link.ts";
 import {
   documentOf,
@@ -288,7 +289,6 @@ const TABBABLE =
 const types = (event: KeyboardEvent) =>
   [...event.key].length === 1 && !event.ctrlKey && !event.metaKey;
 
-/** Keys that move the highlight, which the box's `aria-activedescendant` reports. */
 const MOVES = new Set([
   "ArrowDown",
   "ArrowUp",
@@ -297,6 +297,10 @@ const MOVES = new Set([
   "Home",
   "End",
 ]);
+
+/** A key that moves the highlight, which the box's `aria-activedescendant` reports. */
+const moves = (event: KeyboardEvent) =>
+  MOVES.has(event.key) && !isShortcut(event);
 
 /** Focuses the first element after (or before) `from` in tab order that takes it. */
 function focusBeside(
@@ -1354,6 +1358,9 @@ export function FilterMenu<R extends FilterMenuRow>({
     // Safari ends a composition with an Enter whose isComposing is already
     // false; keyCode 229 still marks it as the IME's.
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    // The caret's, the browser's or the app's. Enter picks and Tab closes whatever is held.
+    if (isShortcut(event) && event.key !== "Enter" && event.key !== "Tab")
+      return;
     const inSubmenu = box === "submenu" || subIndex >= 0;
     const from = inSubmenu ? subRows : rows;
     const at = inSubmenu ? subIndex : highlightIndex;
@@ -1461,7 +1468,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     const sub = inSubBox ? subInput.current : null;
     const box = sub ?? input.current;
     if (!box) return;
-    if (types(event) || MOVES.has(event.key)) {
+    if (types(event) || moves(event)) {
       box.focus({ preventScroll: true });
     }
     // A character is left to the browser, which types it where the focus
@@ -1480,7 +1487,7 @@ export function FilterMenu<R extends FilterMenuRow>({
       return;
     }
     const box = subInput.current;
-    if (box !== null && (types(event) || MOVES.has(event.key))) {
+    if (box !== null && (types(event) || moves(event))) {
       if (!subKeys) enterSubBox();
       box.focus({ preventScroll: true });
     }
@@ -1538,6 +1545,7 @@ export function FilterMenu<R extends FilterMenuRow>({
       onKeyDown={(event) => {
         openedByKey.current = true;
         if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        if (isShortcut(event) && !asksForList(event)) return;
         event.preventDefault();
         setOpen(true);
       }}

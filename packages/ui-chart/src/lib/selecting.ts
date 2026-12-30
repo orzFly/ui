@@ -1,13 +1,9 @@
 import { edgeScrollBy } from "@orz/ui/lib/edge-scroll";
+import { isShortcut } from "@orz/ui/lib/keyboard";
 import { windowOf } from "@orz/ui/lib/other-window";
 import * as React from "react";
 import type { Selection } from "./link.ts";
-import {
-  isShortcut,
-  type KeyLayout,
-  keyTarget,
-  type Reading,
-} from "./reading.tsx";
+import { type KeyLayout, keyTarget, type Reading } from "./reading.tsx";
 import { across, rowNearTime, type Span, sameSpan } from "./spans.ts";
 
 /** How far a mouse goes before a press on a chart is a drag, as on a list's rows. */

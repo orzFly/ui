@@ -18,6 +18,7 @@ import {
 } from "@orz/themes";
 import { type Dispatch, type ReactNode, useId, useRef, useState } from "react";
 import { arrowAlong } from "../../lib/direction.ts";
+import { isShortcut } from "../../lib/keyboard.ts";
 import { partClass, slotOf } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import { FrameBar } from "../frame.tsx";
@@ -219,6 +220,7 @@ function ModeControl<M extends string>({
       data-slot={slotOf("theme-editor-mode")}
       className={partClass("theme-editor-mode")}
       onKeyDown={(event) => {
+        if (isShortcut(event)) return;
         const step =
           STEPS[arrowAlong(event.key, event.currentTarget) ?? event.key];
         if (step === undefined || enabled.length === 0) return;

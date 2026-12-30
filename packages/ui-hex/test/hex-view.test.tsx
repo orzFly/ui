@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonCascaded, buttonPx, px } from "../../ui/test/button-css.ts";
+import { keysTaken, MOVING_KEYS } from "../../ui/test/keys-taken.ts";
 import { partCascaded, partDeclaration } from "../../ui/test/part-css.ts";
 
 import type { HexEncoding } from "../src/encodings.ts";
@@ -170,6 +171,49 @@ describe("HexView", () => {
     );
     fireEvent.keyDown(root, { key: "Escape" });
     expect(last(onSelectionChange)).toBeNull();
+  });
+
+  it("leaves an arrow with Alt, Ctrl or ⌘ to the browser, and takes Ctrl with Home, End and A (UI-792)", () => {
+    const { root, onSelectionChange } = setup({
+      defaultSelection: { anchor: 20, focus: 20, pane: "hex" },
+    });
+    const own = ["Home", "End"];
+    const others = MOVING_KEYS.filter((key) => !own.includes(key));
+    const read = () => onSelectionChange.mock.calls.length;
+    expect(keysTaken(root, read, others)).toEqual([]);
+    for (const [key, focus] of [
+      ["Home", 0],
+      ["End", 99],
+    ] as const) {
+      expect(fireEvent.keyDown(root, { key, altKey: true })).toBe(true);
+      expect(fireEvent.keyDown(root, { key, ctrlKey: true })).toBe(false);
+      expect(last(onSelectionChange)).toEqual({
+        anchor: focus,
+        focus,
+        pane: "hex",
+      });
+    }
+    expect(fireEvent.keyDown(root, { key: "a", ctrlKey: true })).toBe(false);
+    expect(last(onSelectionChange)).toEqual({
+      anchor: 0,
+      focus: 99,
+      pane: "hex",
+    });
+  });
+
+  it("goes to the source's ends by ⌘↑ and ⌘↓ on a Mac, and leaves it ⌘←, its browser's Back", () => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const { root, onSelectionChange } = setup({
+      defaultSelection: { anchor: 20, focus: 20, pane: "hex" },
+    });
+    const meta = (key: string) =>
+      fireEvent.keyDown(root, { key, metaKey: true });
+    expect(meta("ArrowLeft")).toBe(true);
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(meta("ArrowDown")).toBe(false);
+    expect(last(onSelectionChange)?.focus).toBe(99);
+    expect(meta("ArrowUp")).toBe(false);
+    expect(last(onSelectionChange)?.focus).toBe(0);
   });
 
   it("scrolls the caret into view", () => {

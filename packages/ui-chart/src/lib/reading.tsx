@@ -1,3 +1,4 @@
+import { isShortcut } from "@orz/ui/lib/keyboard";
 import { windowOf } from "@orz/ui/lib/other-window";
 import * as React from "react";
 import type { Point, Selecting } from "./selecting.ts";
@@ -57,16 +58,6 @@ function focusVisible(element: Element) {
     return true;
   }
 }
-
-/**
- * Whether a key or a press is made with Alt, Ctrl or ⌘ held, and so is the browser's: Alt and ←
- * goes back a page, Ctrl and Home to its top. Shift is a chart's own, to select with.
- */
-export const isShortcut = (event: {
-  altKey: boolean;
-  ctrlKey: boolean;
-  metaKey: boolean;
-}) => event.altKey || event.ctrlKey || event.metaKey;
 
 /**
  * Asks `take` at each Escape pressed with the focus in `ref`, and keeps the key from everything

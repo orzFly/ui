@@ -30,7 +30,9 @@ import {
   type Oklch,
   parseColor,
 } from "../lib/color.ts";
+import { isShortcut } from "../lib/keyboard.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
+import { PlainKeys } from "./arrow-group/plain-keys.tsx";
 import { Button, type ButtonSize } from "./button.tsx";
 import { Input } from "./input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
@@ -733,6 +735,7 @@ export function ColorPicker({
   };
 
   const onAreaKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (isShortcut(event)) return;
     const step = event.shiftKey ? 10 : 1;
     const delta = {
       ArrowLeft: [-step, 0],
@@ -1443,19 +1446,22 @@ function TrackSlider({
       onValueChange={([v]) => onChange(v)}
       onValueCommit={([v]) => onCommit(v)}
       className={partClass("color-picker-slider")}
+      asChild
     >
-      <SliderPrimitive.Track
-        data-slot={slotOf("color-picker-slider-track")}
-        className={partClass("color-picker-slider-track")}
-        style={trackStyle}
-      >
-        {children}
-      </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb
-        data-slot={slotOf("color-picker-slider-thumb")}
-        aria-label={label}
-        className={partClass("color-picker-slider-thumb")}
-      />
+      <PlainKeys as="span" onAnyKeyDown={undefined}>
+        <SliderPrimitive.Track
+          data-slot={slotOf("color-picker-slider-track")}
+          className={partClass("color-picker-slider-track")}
+          style={trackStyle}
+        >
+          {children}
+        </SliderPrimitive.Track>
+        <SliderPrimitive.Thumb
+          data-slot={slotOf("color-picker-slider-thumb")}
+          aria-label={label}
+          className={partClass("color-picker-slider-thumb")}
+        />
+      </PlainKeys>
     </SliderPrimitive.Root>
   );
 }

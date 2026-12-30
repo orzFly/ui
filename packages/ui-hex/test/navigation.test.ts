@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { type NavigationLayout, navigate } from "../src/navigation.ts";
+import {
+  type NavigationLayout,
+  navigate,
+  navigationInput,
+} from "../src/navigation.ts";
 import type { HexSelection } from "../src/types.ts";
 
 // 100 bytes at 16 columns: rows 0..6, the last row holds 0x60..0x63.
@@ -108,5 +112,80 @@ describe("navigate", () => {
   it("ignores other keys", () => {
     expect(navigate(at(3), key("Tab"), layout)).toBeUndefined();
     expect(navigate(at(3), key("x"), layout)).toBeUndefined();
+  });
+});
+
+describe("navigationInput", () => {
+  const press = (
+    k: string,
+    held: ("alt" | "ctrl" | "meta" | "shift")[],
+    typed = false,
+  ) =>
+    navigationInput(
+      {
+        key: k,
+        altKey: held.includes("alt"),
+        ctrlKey: held.includes("ctrl"),
+        metaKey: held.includes("meta"),
+        shiftKey: held.includes("shift"),
+      },
+      { typed },
+    );
+  const on = (platform: string) =>
+    vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
+  afterEach(() => vi.restoreAllMocks());
+
+  const MOVES = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+  const PAGES = ["PageUp", "PageDown"];
+
+  it.each(["Win32", "Linux x86_64", "MacIntel"])(
+    "on %s leaves an arrow and a page with Alt or Ctrl, and anything with Alt, to the browser",
+    (platform) => {
+      on(platform);
+      for (const typed of [false, true]) {
+        for (const k of [...MOVES, ...PAGES]) {
+          expect(press(k, ["alt"], typed)).toBeNull();
+          expect(press(k, ["ctrl"], typed)).toBeNull();
+          expect(press(k, ["alt", "meta"], typed)).toBeNull();
+          expect(press(k, ["ctrl", "meta"], typed)).toBeNull();
+        }
+        for (const k of ["Home", "End", "a"])
+          expect(press(k, ["alt", "ctrl"], typed)).toBeNull();
+        for (const k of PAGES) expect(press(k, ["meta"], typed)).toBeNull();
+      }
+    },
+  );
+
+  it("takes Ctrl or ⌘ with Home, End and A, a plain key, and Escape whatever is held", () => {
+    on("Linux x86_64");
+    for (const k of ["Home", "End", "a"])
+      for (const mod of ["ctrl", "meta"] as const)
+        expect(press(k, [mod, "shift"])).toEqual(key(k, true, true));
+    expect(press("ArrowDown", ["shift"])).toEqual(key("ArrowDown", true));
+    expect(press("Escape", ["ctrl"])).toEqual(key("Escape"));
+  });
+
+  it("on a Mac takes ⌘↑ and ⌘↓ for the source's ends, and ⌘← and ⌘→ for the row's where bytes are typed", () => {
+    on("MacIntel");
+    for (const typed of [false, true]) {
+      expect(press("ArrowUp", ["meta"], typed)).toEqual(
+        key("Home", false, true),
+      );
+      expect(press("ArrowDown", ["meta", "shift"], typed)).toEqual(
+        key("End", true, true),
+      );
+    }
+    expect(press("ArrowLeft", ["meta"], true)).toEqual(key("Home"));
+    expect(press("ArrowRight", ["meta", "shift"], true)).toEqual(
+      key("End", true),
+    );
+    // The browser's own Back and Forward there.
+    expect(press("ArrowLeft", ["meta"])).toBeNull();
+    expect(press("ArrowRight", ["meta"])).toBeNull();
+  });
+
+  it("leaves the Windows key's arrows alone", () => {
+    on("Win32");
+    for (const k of MOVES) expect(press(k, ["meta"], true)).toBeNull();
   });
 });

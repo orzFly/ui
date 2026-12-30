@@ -6,6 +6,7 @@ import { partClass } from "@orz/ui/names";
 import { act, render, waitFor } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { keysTaken } from "../../ui/test/keys-taken.ts";
 import { partCascaded, partDeclaration } from "../../ui/test/part-css.ts";
 import {
   type EditorFileStaging,
@@ -1117,6 +1118,10 @@ describe("pressing a chip", () => {
       cmPressKey(root, ".", { ctrlKey: true });
     });
     expect(document.activeElement).toBe(button(root, "Edit text"));
+    // With Alt, Ctrl or ⌘ held an arrow is the browser's (UI-792).
+    const at = document.activeElement as Element;
+    const focused = () => document.activeElement?.textContent;
+    expect(keysTaken(at, focused)).toEqual([]);
     keyOn(document.activeElement, "ArrowRight");
     expect(document.activeElement).toBe(button(root, "Remove"));
     keyOn(document.activeElement, "Escape");

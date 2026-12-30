@@ -18,6 +18,7 @@ import {
   useState,
 } from "react";
 import type { Direction } from "../lib/direction.ts";
+import { asksForList } from "../lib/keyboard.ts";
 import { isElement, lockScroll, otherDocument } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
@@ -29,6 +30,7 @@ import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { steady } from "../lib/steady-rect.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
+import { PlainKeys } from "./arrow-group/plain-keys.tsx";
 import { MenuSheetEdge } from "./dialog/bar-edges.tsx";
 import {
   keysElsewhere,
@@ -226,9 +228,11 @@ function SelectTrigger({
   ref,
   className,
   size = "default",
+  onKeyDown,
   onKeyDownCapture,
   onPointerDownCapture,
   onPointerDown,
+  asChild,
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
@@ -267,14 +271,22 @@ function SelectTrigger({
           dropReleaseElsewhere(event, () => form?.setOpen(false));
       }}
       {...props}
+      asChild
     >
-      {children}
-      <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon
-          data-slot={slotOf("select-icon")}
-          className={SELECT_ICON}
-        />
-      </SelectPrimitive.Icon>
+      <PlainKeys
+        as="button"
+        asChild={asChild}
+        takes={asksForList}
+        onAnyKeyDown={onKeyDown}
+      >
+        {children}
+        <SelectPrimitive.Icon asChild>
+          <ChevronDownIcon
+            data-slot={slotOf("select-icon")}
+            className={SELECT_ICON}
+          />
+        </SelectPrimitive.Icon>
+      </PlainKeys>
     </SelectPrimitive.Trigger>
   );
 }
@@ -355,6 +367,7 @@ function SelectContent({
   container,
   onPointerDownCapture,
   onPointerDownOutside,
+  onKeyDown,
   onKeyDownCapture,
   onFocus,
   ...props
@@ -467,32 +480,35 @@ function SelectContent({
           "aria-label": undefined,
           "aria-labelledby": labelledBy,
         })}
+        asChild
       >
-        {sheet ? (
-          <MenuSheetTitleBar id={titleId} title={title} onClose={close} />
-        ) : (
-          <SelectScrollUpButton />
-        )}
-        <Viewport
-          data-slot={slotOf("select-viewport")}
-          className={partClass("select-viewport", { position })}
-          // Not named again: the focus goes to an option, and a screen reader
-          // says what holds it from the outside in.
-          {...(sheet && { role: "listbox", id: form?.listId })}
-        >
-          {children}
-        </Viewport>
-        {/* A finger scrolls the sheet's list itself. */}
-        {!sheet && <SelectScrollDownButton />}
-        {form?.elsewhere && <FreeThisWindow locked={form.open} />}
-        <WhileOnPage opened={form?.open ?? false} onChange={setOnPage} />
-        {sheet && (
-          <MenuSheetEdge
-            open={form?.open ?? false}
-            surface={surface}
-            into={container ?? fallback}
-          />
-        )}
+        <PlainKeys as="div" onAnyKeyDown={onKeyDown}>
+          {sheet ? (
+            <MenuSheetTitleBar id={titleId} title={title} onClose={close} />
+          ) : (
+            <SelectScrollUpButton />
+          )}
+          <Viewport
+            data-slot={slotOf("select-viewport")}
+            className={partClass("select-viewport", { position })}
+            // Not named again: the focus goes to an option, and a screen reader
+            // says what holds it from the outside in.
+            {...(sheet && { role: "listbox", id: form?.listId })}
+          >
+            {children}
+          </Viewport>
+          {/* A finger scrolls the sheet's list itself. */}
+          {!sheet && <SelectScrollDownButton />}
+          {form?.elsewhere && <FreeThisWindow locked={form.open} />}
+          <WhileOnPage opened={form?.open ?? false} onChange={setOnPage} />
+          {sheet && (
+            <MenuSheetEdge
+              open={form?.open ?? false}
+              surface={surface}
+              into={container ?? fallback}
+            />
+          )}
+        </PlainKeys>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );

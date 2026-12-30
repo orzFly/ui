@@ -25,6 +25,12 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   click `isPlainClick` from `lib/link.ts` passes. A place held only in app state may stay a
   `button`; the demos give theirs a `#` address instead. The principle is written on the
   Principles page and in `skills/orz-ui/SKILL.md`.
+- A key pressed with Alt, Ctrl or ⌘ held is the browser's or the app's: Alt+← goes back a page. A
+  component's key handler returns on `isShortcut` of `lib/keyboard.ts` before it moves, holds up or
+  stops anything, but for the few keys the component names; Escape and Tab, and Enter or Space on what
+  they press, act whatever is held. Radix's sliders, menus and lists do not ask, so each stands on
+  `PlainKeys` (`components/arrow-group/plain-keys.tsx`). A part that moves by the keys takes its line
+  in `packages/ui/test/shortcut-keys.test.tsx`, or a test of its own package's by `keysTaken`.
 - A component draws no sentence explaining itself. What its own UI cannot show goes behind an
   `InfoPopover` after the label it belongs to; what it reports (empty, failed, an error) stays
   on screen as a message. The docs site's demos and examples hold to the same rule as any app;

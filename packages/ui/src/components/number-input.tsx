@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
+import { isShortcut } from "../lib/keyboard.ts";
 import { partClass, slotOf } from "../names/index.ts";
 
 /** Before a held step button starts repeating, and then between repeats. */
@@ -248,6 +249,8 @@ function NumberInput({
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (event.defaultPrevented || readOnly) return;
+          // Ctrl and Home, ⌘ and ↑ move the caret, as in any field.
+          if (isShortcut(event) && event.key !== "Enter") return;
           const to: Record<string, (() => number) | undefined> = {
             ArrowUp: () => snap(current() + step),
             ArrowDown: () => snap(current() - step),

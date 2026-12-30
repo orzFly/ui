@@ -9,6 +9,7 @@ import {
   type TimestampValue,
   useTimestampOptions,
 } from "@orz/ui/components/timestamp";
+import { isShortcut } from "@orz/ui/lib/keyboard";
 import { windowOf } from "@orz/ui/lib/other-window";
 import { mergeRefs } from "@orz/ui/lib/utils";
 import { slotOf } from "@orz/ui/names";
@@ -36,12 +37,7 @@ import {
   useLinkedReading,
   useSelection,
 } from "./lib/link.ts";
-import {
-  isShortcut,
-  keyTarget,
-  useEscape,
-  useReading,
-} from "./lib/reading.tsx";
+import { keyTarget, useEscape, useReading } from "./lib/reading.tsx";
 import {
   READOUT_EDGE,
   ReadoutBox,

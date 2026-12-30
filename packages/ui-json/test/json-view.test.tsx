@@ -23,6 +23,7 @@ import {
 } from "@orz/ui-content";
 import { buttonCascaded } from "../../ui/test/button-css.ts";
 import { readsDirections } from "../../ui/test/directions.ts";
+import { keysTaken } from "../../ui/test/keys-taken.ts";
 import { ownRealm } from "../../ui/test/other-window.tsx";
 import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { JsonView } from "../src/json-view.tsx";
@@ -159,6 +160,45 @@ describe("JsonView rows", () => {
     expect(paths()).toContain("$.metadata.user_id");
     pressOn(part("$.metadata", "value"));
     expect(paths()).not.toContain("$.metadata.user_id");
+  });
+});
+
+describe("JsonView keys with Alt, Ctrl or ⌘ held", () => {
+  const AT: JsonSelection = { type: "value", path: "$.messages" };
+
+  it("are the browser's: it moves, opens and holds up nothing (UI-792)", () => {
+    const { changes } = renderControlled(AT);
+    const read = () => [changes.length, paths()];
+    expect(keysTaken(tree(), read)).toEqual([]);
+    expect(keysTaken(tree(), read, ["Enter", "*", "m"])).toEqual([]);
+    expect(fireEvent.keyDown(tree(), { key: "ArrowRight" })).toBe(false);
+    expect(paths()).toContain("$.messages[0]");
+  });
+
+  it("open a row's ⋯ menu on ↓ with none but Alt", () => {
+    renderControlled(AT);
+    const dots = document.querySelector(
+      "[data-slot=json-row-menu]",
+    ) as HTMLElement;
+    const down = (held: KeyboardEventInit) =>
+      fireEvent.keyDown(dots, { key: "ArrowDown", ...held });
+    expect(down({ ctrlKey: true })).toBe(true);
+    expect(down({ metaKey: true })).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(down({ altKey: true })).toBe(false);
+    expect(screen.getByRole("menu")).toBeTruthy();
+  });
+
+  it("are its own to select all, copy and search by, and Escape whatever is held", () => {
+    const { last } = renderControlled(AT);
+    for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+      writeText.mockClear();
+      expect(fireEvent.keyDown(tree(), { key: "a", ...held })).toBe(false);
+      expect(fireEvent.keyDown(tree(), { key: "c", ...held })).toBe(false);
+      expect(writeText).toHaveBeenCalledTimes(1);
+      expect(fireEvent.keyDown(tree(), { key: "Escape", ...held })).toBe(false);
+      expect(last()).toBeNull();
+    }
   });
 });
 

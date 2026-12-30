@@ -10,6 +10,7 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { isolates } from "@orz/ui/lib/bidi";
 import type { Direction } from "@orz/ui/lib/direction";
+import { asksForList, isShortcut } from "@orz/ui/lib/keyboard";
 import { slotOf } from "@orz/ui/names";
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import {
@@ -309,7 +310,11 @@ const MenuButton = memo(function MenuButton({
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") onMenu(menuKey, !open);
-        else if (event.key === "ArrowDown") onMenu(menuKey, true);
+        else if (
+          event.key === "ArrowDown" &&
+          (!isShortcut(event) || asksForList(event))
+        )
+          onMenu(menuKey, true);
         else return;
         event.preventDefault();
       }}

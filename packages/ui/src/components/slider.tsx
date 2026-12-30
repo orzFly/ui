@@ -8,6 +8,7 @@ import {
   useStandingDirection,
 } from "../lib/standing-direction.ts";
 import { partClass, slotOf } from "../names/index.ts";
+import { PlainKeys } from "./arrow-group/plain-keys.tsx";
 import { useComposedRef } from "./overflow/util.ts";
 
 /** Which of several thumbs this is, in the words Radix gives an unnamed one. */
@@ -27,6 +28,7 @@ function Slider({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   onValueChange,
+  onKeyDown,
   trackChildren,
   valueText,
   dir,
@@ -71,7 +73,11 @@ function Slider({
     >
       {/* Its `dir` says it is drawn from the right, or as it was given: without one, a page read
           from the right has not been read yet (css/slider.base.css). */}
-      <span dir={given ?? (reads === "rtl" ? reads : undefined)}>
+      <PlainKeys
+        as="span"
+        onAnyKeyDown={onKeyDown}
+        dir={given ?? (reads === "rtl" ? reads : undefined)}
+      >
         <SliderPrimitive.Track
           data-slot={slotOf("slider-track")}
           className={partClass("slider-track")}
@@ -111,7 +117,7 @@ function Slider({
             />
           );
         })}
-      </span>
+      </PlainKeys>
     </SliderPrimitive.Root>
   );
 }

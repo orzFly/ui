@@ -15,6 +15,7 @@ import {
   type ToolbarSearchHandle,
 } from "@orz/ui/components/toolbar";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
+import { isShortcut } from "@orz/ui/lib/keyboard";
 import { isElement } from "@orz/ui/lib/other-window";
 import { useLayoutRead } from "@orz/ui/lib/read-layout";
 import {
@@ -1287,6 +1288,7 @@ function JsonViewBody({
       openMenuAt(focusKey);
       return;
     }
+    if (isShortcut(event) && key !== "Escape") return;
     switch (key) {
       case "ArrowDown":
       case "ArrowUp": {
@@ -1373,12 +1375,12 @@ function JsonViewBody({
         setSelection(null);
         return;
       case "*":
-        if (focusIndex === undefined || mod || event.altKey) return;
+        if (focusIndex === undefined) return;
         handled();
         openSiblings(focusIndex);
         return;
     }
-    if (key.length !== 1 || mod || event.altKey) return;
+    if (key.length !== 1) return;
     if (typeAhead(event)) handled();
   };
 

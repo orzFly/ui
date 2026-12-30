@@ -47,7 +47,7 @@ import {
 } from "./format.ts";
 import { HEX_BYTES_TYPE, type HexClipboard, hexDigits } from "./hex-paste.ts";
 import { partClass } from "./names.ts";
-import { navigate } from "./navigation.ts";
+import { navigate, navigationInput } from "./navigation.ts";
 import { createPageCache, type PageCache } from "./page-cache.ts";
 import type { ByteSource } from "./source.ts";
 import {
@@ -716,25 +716,19 @@ export function HexGrid({
     // through React; they must not move the caret.
     if (event.target !== event.currentTarget) return;
     if (editing?.onKey(event, context)) return;
+    const input = navigationInput(event, { typed: editing !== undefined });
+    if (input === null) return;
     const current = selectionRef.current;
     const g = geometryRef.current;
     const pageRows = g.viewportRows;
-    const next = navigate(
-      current,
-      {
-        key: event.key,
-        shift: event.shiftKey,
-        mod: event.ctrlKey || event.metaKey,
-      },
-      {
-        columns,
-        size,
-        pageRows,
-        maxOffset,
-        firstVisible: Math.min(maxOffset, topRowRef.current * columns),
-        pane: current?.pane ?? "hex",
-      },
-    );
+    const next = navigate(current, input, {
+      columns,
+      size,
+      pageRows,
+      maxOffset,
+      firstVisible: Math.min(maxOffset, topRowRef.current * columns),
+      pane: current?.pane ?? "hex",
+    });
     if (next === undefined) return;
     event.preventDefault();
     if (next === current) return;

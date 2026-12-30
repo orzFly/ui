@@ -285,9 +285,13 @@ preview — download to view."
 | ↑ / ↓ | one row |
 | PageUp / PageDown | one viewport |
 | Home / End | start / end of the row |
-| Ctrl/⌘ + Home / End | start / end of the source |
+| Ctrl/⌘ + Home / End, or ⌘ + ↑ / ↓ on a Mac | start / end of the source |
 | Ctrl/⌘ + A | selects everything |
 | Escape | clears the selection |
+
+Any other key with Alt, Ctrl or ⌘ held is left to the browser: Alt + ←, or ⌘ + ← on a Mac, goes back
+a page. In the [editor](#editing-keys) ⌘ + ← and → go to the start and the end of the row on a Mac, as
+in any field there, and never leave the page and the edits with it.
 
 Shift extends the selection from its anchor. Tab leaves the view; clicking in the other pane
 switches panes, and a drag may cross from one pane into the other.

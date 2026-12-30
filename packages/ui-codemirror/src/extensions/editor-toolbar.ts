@@ -2,6 +2,7 @@ import "#base/editor-toolbar.css";
 import "#look/editor-toolbar.css";
 import { EditorView, type Tooltip, type TooltipView } from "@codemirror/view";
 import { arrowAlong } from "@orz/ui/lib/direction";
+import { isShortcut } from "@orz/ui/lib/keyboard";
 import { setSlot } from "@orz/ui/names";
 import { partClass } from "../names.ts";
 
@@ -143,7 +144,7 @@ export function wireToolbar(
     if (event.key === "Escape" || (mod && event.key === ".")) {
       event.preventDefault();
       onReturn();
-    } else if (way !== undefined) {
+    } else if (way !== undefined && !isShortcut(event)) {
       event.preventDefault();
       const step = way === "on" ? 1 : -1;
       visible[(index + step + visible.length) % visible.length]?.focus();

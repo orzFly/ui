@@ -1,3 +1,5 @@
+import { type HeldKeys, isShortcut } from "@orz/ui/lib/keyboard";
+import { isApplePlatform } from "@orz/ui/lib/platform";
 import type { HexPane, HexSelection } from "./types.ts";
 
 export interface NavigationInput {
@@ -6,6 +8,33 @@ export interface NavigationInput {
   /** Ctrl, or ⌘ on Apple platforms. */
   mod: boolean;
 }
+
+/**
+ * What a key pressed on the grid asks of `navigate`, null for one that is the browser's or the app's: any
+ * with Alt, Ctrl or ⌘ held but Ctrl with Home, End or A, and Escape, which is the grid's whatever is held.
+ *
+ * ⌘ and an arrow is a Mac's own Home and End, which its keyboards leave out: ⌘↑ and ⌘↓ go to the start
+ * and the end of the source. ⌘← and ⌘→ go to those of the row where bytes are `typed` alone, as in any
+ * field there; elsewhere a Mac's browser goes back and forward a page by them.
+ */
+export function navigationInput(
+  event: HeldKeys & { key: string; shiftKey: boolean },
+  { typed }: { typed: boolean },
+): NavigationInput | null {
+  const { key, shiftKey: shift } = event;
+  if (key === "Escape" || !isShortcut(event)) return { key, shift, mod: false };
+  if (event.altKey) return null;
+  if (MOD_KEYS.has(key)) return { key, shift, mod: true };
+  if (!event.metaKey || event.ctrlKey || !isApplePlatform()) return null;
+  if (key === "ArrowUp") return { key: "Home", shift, mod: true };
+  if (key === "ArrowDown") return { key: "End", shift, mod: true };
+  if (typed && key === "ArrowLeft") return { key: "Home", shift, mod: false };
+  if (typed && key === "ArrowRight") return { key: "End", shift, mod: false };
+  return null;
+}
+
+/** What Ctrl, or ⌘, has a use of its own with. */
+const MOD_KEYS = new Set(["Home", "End", "a", "A"]);
 
 export interface NavigationLayout {
   columns: number;

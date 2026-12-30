@@ -47,6 +47,7 @@ import {
   viewportStrips,
 } from "../hooks/viewport-chrome.ts";
 import { useFocusInPlace } from "../lib/focus-in-place.ts";
+import { asksForList, isShortcut } from "../lib/keyboard.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { documentOf, windowOf } from "../lib/other-window.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
@@ -1005,6 +1006,8 @@ export function QueryBox<R, C = never>({
       const apply = acceptable(hl);
       if (apply === null) return;
       accept(apply);
+    } else if (isShortcut(e) && (open || !asksForList(e))) {
+      return;
     } else if (!open) {
       // Down opens what Escape or a submit closed, as it opens a combobox;
       // nothing in it is aimed at until the next press.

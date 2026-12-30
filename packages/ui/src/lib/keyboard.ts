@@ -15,6 +15,28 @@ export function bringsKeyboard(target: unknown): target is HTMLElement {
   return isTyped ? !field.readOnly : field.isContentEditable;
 }
 
+/** What is read of a key or a press to tell whose it is. */
+export interface HeldKeys {
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+}
+
+/**
+ * Whether a key or a press is made with Alt, Ctrl or ⌘ held, and so is the browser's or the app's: Alt
+ * and ← goes back a page, Ctrl and Home to its top. A component acts on none but the few it names, and
+ * leaves the event as it came. Shift is a component's own, to select with.
+ */
+export const isShortcut = (event: HeldKeys): boolean =>
+  event.altKey || event.ctrlKey || event.metaKey;
+
+/** Whether a key asks for a list from the control that opens it: Alt with ↑ or ↓, as of a browser's own `select`. */
+export const asksForList = (event: HeldKeys & { key: string }): boolean =>
+  event.altKey &&
+  !event.ctrlKey &&
+  !event.metaKey &&
+  (event.key === "ArrowDown" || event.key === "ArrowUp");
+
 /** Whether `field` has the focus, in the page or in a shadow root of its own. */
 export const hasFocus = (field: Element): boolean =>
   (field.getRootNode() as Document | ShadowRoot).activeElement === field;

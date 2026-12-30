@@ -13,6 +13,7 @@ import {
   scrollerEdges,
   scrollerOf,
 } from "../lib/edge-scroll.ts";
+import { isShortcut } from "../lib/keyboard.ts";
 import { isPlainPress } from "../lib/link.ts";
 import {
   documentOf,
@@ -1577,6 +1578,7 @@ function Tree<T extends TreeNode<T>>({
       event.preventDefault();
       return;
     }
+    if (isShortcut(event)) return;
     const id = row.item.id;
     const go = (to: TreeRow<T> | undefined) => {
       if (to) moveFocus(to.item.id);
@@ -1628,7 +1630,6 @@ function Tree<T extends TreeNode<T>>({
         break;
       default: {
         if (event.key.length !== 1) return;
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
         const now = event.timeStamp;
         const buffer = typed.current;
         if (now - buffer.at > TYPEAHEAD_MS) buffer.text = "";
