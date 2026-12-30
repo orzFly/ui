@@ -443,14 +443,19 @@ describe("over an iPhone's keyboard", () => {
   });
 });
 
-/** A dialog whose body shows from 80 to 280 over the keyboard and to 580 without, its field at `at` down it. */
-function laidOut(at: number, height: number, field: () => HTMLElement) {
+/** A dialog whose body shows from 80 to 580, and `up` of it over the keyboard, its field at `at` down it. */
+function laidOut(
+  at: number,
+  height: number,
+  field: () => HTMLElement,
+  up = 200,
+) {
   const body = surface().querySelector<HTMLElement>(
     "[data-slot='dialog-body']",
   ) as HTMLElement;
   const isUp = () => surface().hasAttribute("data-over-keyboard");
   body.getBoundingClientRect = () =>
-    new DOMRect(16, 80, 358, isUp() ? 200 : 500);
+    new DOMRect(16, 80, 358, isUp() ? up : 500);
   field().getBoundingClientRect = () =>
     new DOMRect(36, 80 + at - body.scrollTop, 318, height);
   return body;
@@ -507,6 +512,40 @@ describe("the field that has the focus", () => {
       expect(body.scrollTop).toBe(0);
     });
 
+    // The dialog's own numbers on iOS 26.4 and 27.3 on their side, the field 32 tall: where Safari itself
+    // had scrolled to once a letter was typed. With 8 kept on either side it was never scrolled at all.
+    it.each([
+      ["7 round it, of 46", 46, 101],
+      ["2 round it, of 36", 36, 106],
+      ["midway in 24, which it does not fit in", 24, 112],
+    ])("shows with what room there is, %s (UI-789)", (_, up, scrolled) => {
+      const keyboard = device();
+      render(<Box focused />);
+      const body = laidOut(108, 32, () => screen.getByLabelText("Note"), up);
+      act(() => keyboard());
+      vi.advanceTimersByTime(40);
+      expect(body.scrollTop).toBe(scrolled);
+    });
+
+    it("is not scrolled on and on by what a browser rounds a scroll to", () => {
+      const keyboard = device();
+      render(<Box focused />);
+      const body = laidOut(108, 32, () => screen.getByLabelText("Note"), 45);
+      let top = 0;
+      const scrolls = vi.fn();
+      Object.defineProperty(body, "scrollTop", {
+        get: () => top,
+        set: (to: number) => {
+          if (Math.round(to) !== top) scrolls();
+          top = Math.round(to);
+        },
+      });
+      act(() => keyboard());
+      vi.advanceTimersByTime(900);
+      expect(top).toBe(102);
+      expect(scrolls).toHaveBeenCalledTimes(1);
+    });
+
     it("shows the caret's line of a text taller than the body", () => {
       const keyboard = device();
       const text = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
@@ -559,6 +598,23 @@ describe("the field that has the focus", () => {
       act(() => keyboard(340));
       expect(body.scrollTop).toBe(590 + 20 - (200 - 8));
     });
+  });
+
+  it("shows the line of a text an iPhone's finger was on, where not even that fits", () => {
+    const keyboard = apple();
+    render(
+      <Box>
+        <textarea aria-label="Text" style={{ lineHeight: "20px" }} />
+      </Box>,
+    );
+    const field = screen.getByLabelText<HTMLTextAreaElement>("Text");
+    const body = laidOut(0, 800, () => field, 36);
+    field.focus();
+    // 300 down the text; a line's height over it and under it is seen, or as much of that as there is.
+    fireEvent.mouseUp(field, { clientY: 380 });
+    act(() => keyboard());
+    vi.advanceTimersByTime(40);
+    expect(body.scrollTop + 18).toBe(300);
   });
 });
 

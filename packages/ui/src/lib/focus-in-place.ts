@@ -221,6 +221,10 @@ type Tapped = { at: number | null };
 /**
  * Scrolls each of `scrollers` round `field` by as little as shows the caret's line, or the whole field, and
  * nothing where it shows already. One that did not bring it is no longer among them.
+ *
+ * An iPhone on its side leaves some 50 pixels over its keyboard, and a dialog there shows 36 of itself, four
+ * more than a field is tall (UI-789): the line has as much room round it as there is, and stands midway where
+ * it does not fit at all.
  */
 function showLine(
   field: HTMLElement,
@@ -233,8 +237,8 @@ function showLine(
   const seenIn = (at: Element) => {
     const { top, foot } = insideOf(at);
     return {
-      top: (isFitted ? top : Math.max(shown.top, top)) + CARET_ROOM,
-      foot: (isFitted ? foot : Math.min(shown.foot, foot)) - CARET_ROOM,
+      top: isFitted ? top : Math.max(shown.top, top),
+      foot: isFitted ? foot : Math.min(shown.foot, foot),
     };
   };
   // Of a text area that cannot show whole, the line the caret is on.
@@ -243,21 +247,26 @@ function showLine(
     for (const at of scrollers.keys()) {
       if (at === field) continue;
       const { top, foot } = seenIn(at);
-      if (height <= foot - top) continue;
+      if (height <= foot - top - 2 * CARET_ROOM) continue;
       tapped.at = caretDown(field as HTMLTextAreaElement);
       break;
     }
   }
   for (const [at, within] of scrollers) {
     if (within.some((el) => isHeldAtEdge(el, at))) continue;
+    // Its own box, which no scrolling in it moves.
+    if (at === field && tapped.at === null && !field.isContentEditable)
+      continue;
     const line = caretLine(field, tapped.at);
     if (line === null) return;
     const { top, foot } = seenIn(at);
-    // A whole field that is taller than what is seen of it, or that is itself what scrolls.
-    if (line.bottom - line.top > foot - top) continue;
+    const spare = foot - top - (line.bottom - line.top);
+    const room = Math.min(CARET_ROOM, spare / 2);
+    const over = top + room - line.top;
+    const under = line.bottom - (foot - room);
+    if (Math.max(over, under) <= 0) continue;
     const was = at.scrollTop;
-    if (line.top < top) at.scrollTop -= top - line.top;
-    else if (line.bottom > foot) at.scrollTop += line.bottom - foot;
+    at.scrollTop += over > 0 ? -over : under;
     // Held there by now, or by something else: it would be scrolled on at every frame, for nothing.
     if (at.scrollTop !== was && caretLine(field, tapped.at)?.top === line.top) {
       at.scrollTop = was;
