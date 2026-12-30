@@ -20,12 +20,23 @@ import { useOverlayDirection } from "../lib/standing-direction.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import {
+  keepToParagraphs,
+  type Press,
+  pressOf,
+  release,
+} from "./selection-action/paragraphs.ts";
+import {
   boxesAround,
   boxOf,
+  edgeOf,
+  hostsOf,
   isUnselectable,
+  parentOf,
+  placeOf,
   type SelectionPoint,
   seenIn,
   UNREAD,
+  within,
 } from "./selection-action/seen.ts";
 
 export type { SelectionPoint } from "./selection-action/seen.ts";
@@ -142,23 +153,6 @@ function useSelectionRegion<T>(
   );
 }
 
-/** The element `node` hangs from: a shadow root's host for the root and the nodes at its top. */
-// By node type throughout, never `instanceof`: a region in another window's
-// document (a Picture-in-Picture window, a frame) is of that window's realm.
-function parentOf(node: Node): Element | null {
-  const parent = isShadowRoot(node) ? node : node.parentNode;
-  if (isShadowRoot(parent)) return parent.host;
-  return isElement(parent) ? parent : null;
-}
-
-/** Whether `node` is `el` or inside it, shadow roots included. */
-function within(el: Element, node: Node): boolean {
-  for (let at: Node | null = node; at !== null; at = parentOf(at)) {
-    if (at === el) return true;
-  }
-  return false;
-}
-
 type Found = { el: Element; region: Region };
 
 /** The innermost region `node` lies in, shadow roots included. */
@@ -172,26 +166,6 @@ function regionAround(regions: Map<Element, Region>, node: Node): Found | null {
     if (region !== undefined) return { el, region };
   }
   return null;
-}
-
-/** Where a letter, or a picture, starts or ends; null for none. */
-function edgeOf(
-  seen: Range | Element | null,
-  edge: "start" | "end",
-): SelectionPoint | null {
-  if (seen === null) return null;
-  if (!isElement(seen)) {
-    const { startContainer, startOffset, endOffset } = seen as Range;
-    // A letter's range is within one text.
-    return {
-      node: startContainer,
-      offset: edge === "start" ? startOffset : endOffset,
-    };
-  }
-  const parent = seen.parentNode;
-  if (parent === null) return null;
-  const at = [...parent.childNodes].indexOf(seen);
-  return { node: parent, offset: edge === "start" ? at : at + 1 };
 }
 
 type Taken = Found & {
@@ -482,19 +456,6 @@ function hasOwnText(
   return selection.rangeCount > 0 && isSame(selection.getRangeAt(0), ends);
 }
 
-/** `node`, then the host of each shadow root around it, innermost first. */
-function hostsOf(node: Node): Node[] {
-  const chain = [node];
-  for (
-    let root = node.getRootNode();
-    isShadowRoot(root);
-    root = root.host.getRootNode()
-  ) {
-    chain.push(root.host);
-  }
-  return chain;
-}
-
 /** The offset of the end of `node`'s content. */
 function lengthOf(node: Node): number {
   return isCharacterData(node) ? node.length : node.childNodes.length;
@@ -580,12 +541,6 @@ type Places = {
   top: number;
   bottom: number;
 };
-
-/** Where a letter, or a picture, stands: the text it is of, or what holds the picture. */
-function placeOf(seen: Range | Element | null): Node | null {
-  if (seen === null) return null;
-  return isElement(seen) ? parentOf(seen) : (seen as Range).startContainer;
-}
 
 /**
  * The line `seen` stands on: its letter's box, and as much over it and under it as the line is set
@@ -833,8 +788,10 @@ function place(
  * the window's foot, over a keyboard and the home indicator, with no point. The toasts keep off
  * it. It stays away while a drag is still selecting, and when the selection runs out of its region
  * (unless the region clamps it) or across two. A press on it keeps the selection it would
- * collapse, so the action still has it. Its window is the one its portal container stands in
- * (`PortalContainerContext`), or else its regions'.
+ * collapse, so the action still has it. Three clicks are the paragraph clicked and no more: where
+ * the browser selects a code block after it too, as WebKit does, the selection itself is set back.
+ * Its window is the one its portal container stands in (`PortalContainerContext`), or else its
+ * regions'.
  *
  * `children` draws the action from the selection: a `Button` in its `ghost` variant, as the bar is
  * the block already, or two, which a hairline parts; or `null` for a selection it has nothing for,
@@ -871,6 +828,8 @@ function SelectionAction<T>({
   shownRef.current = shown;
   const dragging = React.useRef(false);
   const pressingOwn = React.useRef(false);
+  /** The mouse's last press, but on the action itself. */
+  const pressed = React.useRef<Press | null>(null);
   /** Reads the selection again before the next frame, or measures the one read already. */
   const again = React.useRef<(read?: boolean) => void>(() => {});
 
@@ -886,7 +845,19 @@ function SelectionAction<T>({
       if (selection === null || selection.toString() === "") setShown(null);
       return;
     }
-    const found = selection === null ? null : endsOf(selection, regions);
+    let found = selection === null ? null : endsOf(selection, regions);
+    if (
+      selection !== null &&
+      pressed.current !== null &&
+      keepToParagraphs(
+        pressed.current,
+        selection,
+        found?.ends ?? null,
+        (ends) => spansOf(ends).whole,
+        (node) => regionAround(regions, node) !== null,
+      )
+    )
+      found = endsOf(selection, regions);
     if (selection === null || found === null) {
       if (!pressingOwn.current) setShown(null);
       return;
@@ -995,6 +966,11 @@ function SelectionAction<T>({
           isElement(event.target) && event.target.closest(`[${OWN}]`) !== null;
         if (!own) {
           dragging.current = true;
+          pressed.current = pressOf(
+            event,
+            view.getSelection(),
+            pressed.current,
+          );
           return;
         }
         pressingOwn.current = true;
@@ -1011,6 +987,15 @@ function SelectionAction<T>({
         schedule();
       },
       { signal },
+    );
+    // It alone counts the clicks: a `pointerup` does not, and after a drag there may be no `click`.
+    owner.addEventListener(
+      "mouseup",
+      (event) => {
+        if (pressed.current !== null && !pressingOwn.current)
+          release(pressed.current, event);
+      },
+      { capture: true, signal },
     );
     owner.addEventListener(
       "pointercancel",

@@ -79,6 +79,36 @@ function letterIn(
   return null;
 }
 
+/** The element `node` hangs from: a shadow root's host for the root and the nodes at its top. */
+// By node type throughout, never `instanceof`: a region in another window's
+// document (a Picture-in-Picture window, a frame) is of that window's realm.
+export function parentOf(node: Node): Element | null {
+  const parent = isShadowRoot(node) ? node : node.parentNode;
+  if (isShadowRoot(parent)) return parent.host;
+  return isElement(parent) ? parent : null;
+}
+
+/** Whether `node` is `el` or inside it, shadow roots included. */
+export function within(el: Element, node: Node): boolean {
+  for (let at: Node | null = node; at !== null; at = parentOf(at)) {
+    if (at === el) return true;
+  }
+  return false;
+}
+
+/** `node`, then the host of each shadow root around it, innermost first. */
+export function hostsOf(node: Node): Node[] {
+  const chain = [node];
+  for (
+    let root = node.getRootNode();
+    isShadowRoot(root);
+    root = root.host.getRootNode()
+  ) {
+    chain.push(root.host);
+  }
+  return chain;
+}
+
 /**
  * `node` and every box around it as the page draws them: shadow hosts included, and of what a host
  * takes into a slot (a diff's title), the slot and the shadow root it is in.
@@ -167,4 +197,30 @@ export function seenIn(
     return null;
   };
   return visit(scope);
+}
+
+/** Where a letter, or a picture, starts or ends; null for none. */
+export function edgeOf(
+  seen: Range | Element | null,
+  edge: "start" | "end",
+): SelectionPoint | null {
+  if (seen === null) return null;
+  if (!isElement(seen)) {
+    const { startContainer, startOffset, endOffset } = seen as Range;
+    // A letter's range is within one text.
+    return {
+      node: startContainer,
+      offset: edge === "start" ? startOffset : endOffset,
+    };
+  }
+  const parent = seen.parentNode;
+  if (parent === null) return null;
+  const at = [...parent.childNodes].indexOf(seen);
+  return { node: parent, offset: edge === "start" ? at : at + 1 };
+}
+
+/** Where a letter, or a picture, stands: the text it is of, or what holds the picture. */
+export function placeOf(seen: Range | Element | null): Node | null {
+  if (seen === null) return null;
+  return isElement(seen) ? parentOf(seen) : (seen as Range).startContainer;
 }
