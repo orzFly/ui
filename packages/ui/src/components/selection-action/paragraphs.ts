@@ -7,6 +7,7 @@ import {
   drawnIn,
   edgeOf,
   hostsOf,
+  isDrawnAfter,
   isUnselectable,
   kidsOf,
   nodeOf,
@@ -23,8 +24,18 @@ type MouseAt = { node: Node; x: number; y: number };
 
 type Ends = { start: SelectionPoint; end: SelectionPoint };
 
-/** A selection's two ends as it tells them itself, enough to see that it has changed. */
-type Marks = readonly [Node | null, number, Node | null, number];
+/** A selection's ends, the one drawn first as the start. */
+export type Read = {
+  ends: AbstractRange;
+  /** Whether that is not the one the document has first. */
+  isTurned: boolean;
+};
+
+/**
+ * A selection's two ends as it tells them itself, and as `ends` does: enough to see that it has changed. In a shadow
+ * root it tells of the host alone, for one word of a line as for all of it.
+ */
+type Marks = readonly (Node | number | null)[];
 
 /** One press of the mouse's button, until the selection it made has been read. */
 export type Press = {
@@ -48,11 +59,18 @@ type Taken = Ends & {
   isSet: boolean;
 };
 
-const marksOf = (selection: Selection | null): Marks => [
+const marksOf = (
+  selection: Selection | null,
+  ends: AbstractRange | null,
+): Marks => [
   selection?.anchorNode ?? null,
   selection?.anchorOffset ?? 0,
   selection?.focusNode ?? null,
   selection?.focusOffset ?? 0,
+  ends?.startContainer ?? null,
+  ends?.startOffset ?? 0,
+  ends?.endContainer ?? null,
+  ends?.endOffset ?? 0,
 ];
 
 const isSame = (a: Marks, b: Marks) => a.every((mark, i) => mark === b[i]);
@@ -65,15 +83,16 @@ function mouseAt(event: MouseEvent): MouseAt | null {
     : { node, x: event.clientX, y: event.clientY };
 }
 
-/** The press `down` begins, `before` being the one before it. */
+/** The press `down` begins, `before` being the one before it. `ends` are the selection's then. */
 export function pressOf(
   down: MouseEvent,
   selection: Selection | null,
+  ends: AbstractRange | null,
   before: Press | null,
 ): Press | null {
   const from = mouseAt(down);
   if (from === null) return null;
-  const found = marksOf(selection);
+  const found = marksOf(selection, ends);
   const taken = down.shiftKey ? (before?.taken ?? null) : null;
   if (before === null || taken === null || !isSame(taken.left, found))
     return { from, to: null, byParagraph: false, found, taken: null };
@@ -245,10 +264,12 @@ function isReached(
 ): boolean {
   const { start, end } = ends;
   const root = box.getRootNode();
-  const at = hostsOf(mouse.node).find((place) => place.getRootNode() === root);
+  // What it was on in the tree of `box`: over a note that stands in a slot between two lines, the slot.
+  const at = [...boxesAround(mouse.node)].find(
+    (place) => place.getRootNode() === root,
+  );
   if (at === undefined || at === box) return true;
-  if (box.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING)
-    return true;
+  if (isDrawnAfter(besideOf(at, false), besideOf(box, false))) return true;
   const page = documentOf(start.node).documentElement;
   const first = seenIn(page, besideOf(box, false), end, true);
   const above = wordsBefore(box, start);
@@ -262,11 +283,7 @@ function isReached(
   // Between two paragraphs, in the gap or on a button there, browsers take it to be on the lower one.
   const upper = apartFrom(nodeOf(above), boxesAround(nodeOf(first)));
   if (!isBeside)
-    return (
-      !upper.contains(at) &&
-      (upper.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING) !==
-        0
-    );
+    return !isDrawnAfter(besideOf(upper, true), besideOf(at, false));
   const bottom = edgeOfBox(upper, above, "bottom");
   if (mouse.y >= Math.min(top, bottom)) return true;
   // Of what stands side by side any may be the nearest.
@@ -338,7 +355,7 @@ function reachedOf(
 
 /**
  * Where the paragraph three clicks were on ends, if the browser has the selection of them run on past it: null
- * where it does not. With the mouse where it was as its button went down, that is the one the selection starts in,
+ * where it does not. With the mouse let go of on the one it went down on, that is the one the selection starts in,
  * whatever comes after it.
  */
 function clickedOf(
@@ -351,6 +368,53 @@ function clickedOf(
   const to = edgeOfParagraph(first, true, page, node, true);
   const own = edgeOf(seenIn(page, start, to), "end");
   return own !== null && seenIn(page, own, end) !== null ? own : null;
+}
+
+/** The box whose lines `node` is in: the first round it, or it itself, that is in no line. */
+function blockOf(node: Node): Node | null {
+  let at: Node | null = node;
+  while (
+    at !== null &&
+    (!isElement(at) || isInLine(getComputedStyle(at).display))
+  )
+    at = drawnIn(at);
+  return at;
+}
+
+/** Whether the mouse was let go of on the paragraph it went down on, the one `start` is in: the hand shook. */
+function isOnOne({ start, end }: Ends, from: MouseAt, to: MouseAt): boolean {
+  if (from.node === to.node && from.x === to.x && from.y === to.y) return true;
+  const page = documentOf(start.node).documentElement;
+  const first = seenIn(page, start, end, true);
+  if (first === null) return false;
+  const block = blockOf(nodeOf(first));
+  if ([from, to].some(({ node }) => blockOf(node) !== block)) return false;
+  // Several stand in one block where a `br` parts them.
+  const edge = edgeOfParagraph(first, true, page, from.node, true);
+  const last = seenIn(page, start, edge) ?? first;
+  const top = boxOf(first)?.top ?? 0;
+  const bottom = boxOf(last)?.bottom ?? 0;
+  return to.y >= top && to.y <= bottom;
+}
+
+/**
+ * A letter of the paragraph `ends` stop short of, where the mouse was on that one all along; null where it was not.
+ * WebKit ends three clicks at the paragraph written next. Where a slot has that one drawn above, the two ends the
+ * right way round have all between them, and nothing of the paragraph clicked.
+ */
+function missedOf({ start, end }: Ends, mouse: MouseAt[]): Ends | null {
+  const page = documentOf(start.node).documentElement;
+  const foot = { node: page, offset: kidsOf(page).length };
+  const first = seenIn(page, start, end, true);
+  const seen = seenIn(page, end, foot, true);
+  if (first === null || seen === null) return null;
+  const box = apartFrom(nodeOf(seen), boxesAround(nodeOf(first)));
+  return mouse.every(({ node }) => boxesAround(node).has(box))
+    ? {
+        start: edgeOf(seen, "start") as SelectionPoint,
+        end: edgeOf(seen, "end") as SelectionPoint,
+      }
+    : null;
 }
 
 /** Whether a selection may be changed at `node`: in a region, and not in what is written in, which keeps its own. */
@@ -387,6 +451,15 @@ function reachOf(
   return edgeOf(more, isEnd ? "end" : "start") ?? now;
 }
 
+/** `ends`, both moved out to those of their paragraphs. */
+const wholeOf = (
+  ends: Ends,
+  regionOf: (node: Node) => Element | null,
+): Ends => ({
+  start: reachOf(ends, false, regionOf),
+  end: reachOf(ends, true, regionOf),
+});
+
 /**
  * The paragraphs the mouse took, `from` where it went down, `to` where it came up, where the browser may have the
  * selection of them, `now`, end elsewhere: past them, or short of them. `regionOf` tells the region a place is
@@ -398,16 +471,11 @@ function askedOf(
   { from, to }: { from: MouseAt; to: MouseAt },
   regionOf: (node: Node) => Element | null,
 ): Ends {
-  const isInPlace = from.node === to.node && from.x === to.x && from.y === to.y;
-  const own = isInPlace
+  const own = isOnOne(now, from, to)
     ? clickedOf(now, from)
     : reachedOf(now, picked, [from, to]);
   const isMoved = own !== null && isOurs(own.node, regionOf);
-  const ends = { start: now.start, end: isMoved ? own : now.end };
-  return {
-    start: reachOf(ends, false, regionOf),
-    end: reachOf(ends, true, regionOf),
-  };
+  return wholeOf({ start: now.start, end: isMoved ? own : now.end }, regionOf);
 }
 
 /** Selects from `start` to `end`, the arrow keys going on from `end`, or, `isUp`, from `start`. */
@@ -443,9 +511,9 @@ function setTo(selection: Selection, now: Ends, asked: Ends) {
 }
 
 /**
- * Has `selection` be the paragraphs `press` asked for, no less and no more, once its button is up, and says
- * whether that took a change: `ends` are the selection's, null for none, `rangeOf` gives a range round
- * them, and `regionOf` the region a place is in, null for one a selection may not be changed in.
+ * Has `selection` be the paragraphs `press` asked for, no less and no more, once its button is up: `read` reads
+ * the selection's ends, null for none, `rangeOf` gives a range round them, and `regionOf` the region a place is
+ * in, null for one a selection may not be changed in.
  *
  * Not while the button is down, as a selection set by a script goes on by the letter: the next
  * paragraph the mouse is dragged to would be cut off under it. A Shift click after it would be
@@ -454,17 +522,18 @@ function setTo(selection: Selection, now: Ends, asked: Ends) {
 export function keepToParagraphs(
   press: Press,
   selection: Selection,
-  ends: AbstractRange | null,
+  read: () => Read | null,
   rangeOf: (ends: AbstractRange) => Range,
   regionOf: (node: Node) => Element | null,
-): boolean {
+): void {
   const { from, to, taken } = press;
   // Read once, whatever comes of it: a select-all after it is the keyboard's.
   press.to = null;
   // A press that left the selection alone, on a button beside it, says nothing about it.
-  if (!press.byParagraph || to === null || ends === null) return false;
-  if (isSame(press.found, marksOf(selection))) return false;
-  const now = {
+  if (!press.byParagraph || to === null) return;
+  const { ends = null, isTurned = false } = read() ?? {};
+  if (ends === null || isSame(press.found, marksOf(selection, ends))) return;
+  let now: Ends = {
     start: { node: ends.startContainer, offset: ends.startOffset },
     end: { node: ends.endContainer, offset: ends.endOffset },
   };
@@ -486,14 +555,22 @@ export function keepToParagraphs(
       isUp ? { ...clicked, start: edge } : { ...clicked, end: edge },
       isUp,
     );
-    taken.left = marksOf(selection);
-    return true;
+    taken.left = marksOf(selection, read()?.ends ?? null);
+    return;
   }
-  const asked = askedOf(now, rangeOf(ends), { from, to }, regionOf);
-  const isSet = asked.start !== now.start || asked.end !== now.end;
+  const missed = isTurned ? missedOf(now, [from, to]) : null;
+  if (missed !== null) {
+    if (!isOurs(missed.start.node, regionOf)) return;
+    now = missed;
+  }
+  const asked =
+    missed === null
+      ? askedOf(now, rangeOf(ends), { from, to }, regionOf)
+      : wholeOf(missed, regionOf);
+  const isSet =
+    missed !== null || asked.start !== now.start || asked.end !== now.end;
   if (isSet) setTo(selection, now, asked);
-  const left = marksOf(selection);
+  const left = marksOf(selection, isSet ? (read()?.ends ?? null) : ends);
   if (taken !== null) press.taken = { ...taken, left, isSet };
   else if (!isFirefox()) press.taken = { ...asked, left, isSet };
-  return isSet;
 }

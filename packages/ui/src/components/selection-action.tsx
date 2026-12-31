@@ -23,6 +23,7 @@ import {
   keepToParagraphs,
   type Press,
   pressOf,
+  type Read,
   release,
 } from "./selection-action/paragraphs.ts";
 import {
@@ -31,6 +32,7 @@ import {
   drawnAt,
   edgeOf,
   hostsOf,
+  isDrawnAfter,
   isUnselectable,
   kidsOf,
   parentOf,
@@ -89,8 +91,9 @@ export type TextSelection<T> = {
   range: Range;
   /**
    * Where the selection starts, seen into shadow roots, which `range` cannot reach: an end in a
-   * code block's lines is that point in them. A clamped start is the region's own, before its
-   * first child.
+   * code block's lines is that point in them. It is the end drawn first, though a note that a slot
+   * takes in between two lines comes after both in the document. A clamped start is the region's own,
+   * before its first child.
    */
   start: SelectionPoint;
   /** Where it ends, the same way; a clamped end is after the region's last child. */
@@ -361,8 +364,7 @@ function addShadowRoots(scope: Element | ShadowRoot, into: Set<ShadowRoot>) {
   }
 }
 
-type Ends = {
-  ends: AbstractRange;
+type Ends = Read & {
   /** The shadow roots in the regions it touches. */
   roots: ShadowRoot[];
 };
@@ -394,6 +396,26 @@ function composedOf(
   }
 }
 
+/**
+ * `ends` with the one first that is drawn first. They are told in the document's order, by which a line of code
+ * comes before the note that stands over it in a slot (UI-798): read from there, a selection of the note runs on
+ * to the region's end.
+ */
+function asDrawn(ends: AbstractRange): AbstractRange {
+  const { startContainer, startOffset, endContainer, endOffset } = ends;
+  const start = { node: startContainer, offset: startOffset };
+  const end = { node: endContainer, offset: endOffset };
+  return isDrawnAfter(start, end)
+    ? {
+        startContainer: endContainer,
+        startOffset: endOffset,
+        endContainer: startContainer,
+        endOffset: startOffset,
+        collapsed: false,
+      }
+    : ends;
+}
+
 /** Whether a range is round one field and nothing else, as a caret or a selection in it is told. */
 function isRoundField({
   startContainer,
@@ -423,7 +445,7 @@ function endsOf(
   if (typeof selection.getComposedRanges !== "function")
     return live === null || selection.toString() === ""
       ? null
-      : { ends: live, roots: [] };
+      : { ends: live, isTurned: false, roots: [] };
   const around = composedOf(selection, []) ?? live ?? undefined;
   if (around === undefined || around.collapsed || isRoundField(around))
     return null;
@@ -431,15 +453,25 @@ function endsOf(
   touching.setStart(around.startContainer, around.startOffset);
   touching.setEnd(around.endContainer, around.endOffset);
   const found = new Set<ShadowRoot>();
+  // Those a region stands in itself, by a slot: of a note's words, with the lines of code round it no part of it.
+  const outer = new Set<ShadowRoot>();
   for (const el of regions.keys()) {
-    if (touching.intersectsNode(el)) addShadowRoots(el, found);
+    if (!touching.intersectsNode(el)) continue;
+    addShadowRoots(el, found);
+    for (const box of boxesAround(el)) if (isShadowRoot(box)) outer.add(box);
   }
   const roots = [...found];
-  const ends =
-    roots.length === 0 ? around : (composedOf(selection, roots) ?? around);
-  if (ends.collapsed) return null;
+  const named = [...new Set([...roots, ...outer])];
+  const told =
+    named.length === 0 ? around : (composedOf(selection, named) ?? around);
+  if (told.collapsed) return null;
+  const ends = asDrawn(told);
   // A live range follows its text through a change of the page.
-  return { ends: live !== null && isSame(ends, live) ? live : ends, roots };
+  return {
+    ends: live !== null && isSame(ends, live) ? live : ends,
+    isTurned: ends !== told,
+    roots,
+  };
 }
 
 /**
@@ -455,7 +487,13 @@ function hasOwnText(
   const root = ends.startContainer.getRootNode();
   if (root !== ends.endContainer.getRootNode()) return false;
   if (roots.some(({ host }) => whole.intersectsNode(host))) return false;
-  if (isShadowRoot(root)) return selection.toString() !== "";
+  if (isShadowRoot(root)) {
+    // Nor what a slot between its ends takes in, a note between two lines of code: it is picked and copied with them.
+    for (const slot of root.querySelectorAll("slot"))
+      if (slot.assignedNodes().length > 0 && whole.intersectsNode(slot))
+        return false;
+    return selection.toString() !== "";
+  }
   return selection.rangeCount > 0 && isSame(selection.getRangeAt(0), ends);
 }
 
@@ -496,7 +534,15 @@ function spansOf(ends: AbstractRange): { pieces: Range[]; whole: Range } {
   else whole.setStartBefore(from[i] as Node);
   if (j === 0) whole.setEnd(endContainer, endOffset);
   else whole.setEndAfter(to[j] as Node);
-  if (i === 0 && j === 0) return { pieces: [whole], whole };
+  // Two notes in slots whose lines stand the other way round than the notes were written: no range runs backwards.
+  const isTurned = whole.collapsed;
+  if (isTurned) {
+    if (j === 0) whole.setStart(endContainer, endOffset);
+    else whole.setStartBefore(to[j] as Node);
+    if (i === 0) whole.setEnd(startContainer, startOffset);
+    else whole.setEndAfter(from[i] as Node);
+  }
+  if (i === 0 && j === 0 && !isTurned) return { pieces: [whole], whole };
   const first = doc.createRange();
   first.setStart(startContainer, startOffset);
   first.setEnd(startContainer, lengthOf(startContainer));
@@ -853,30 +899,30 @@ function SelectionAction<T>({
       if (selection === null || selection.toString() === "") setShown(null);
       return;
     }
-    let found = selection === null ? null : endsOf(selection, regions);
-    if (
-      selection !== null &&
-      pressed.current !== null &&
+    if (selection !== null && pressed.current !== null)
       keepToParagraphs(
         pressed.current,
         selection,
-        found?.ends ?? null,
+        () => endsOf(selection, regions),
         (ends) => spansOf(ends).whole,
         (node) => regionAround(regions, node)?.el ?? null,
-      )
-    )
-      found = endsOf(selection, regions);
+      );
+    const found = selection === null ? null : endsOf(selection, regions);
     if (selection === null || found === null) {
       if (!pressingOwn.current) setShown(null);
       return;
     }
-    const { ends } = found;
+    const { ends, isTurned } = found;
     const taken = take(regions, ends);
     if (taken === null) {
       setShown(null);
       return;
     }
-    const { el, region, start, end, clamped } = taken;
+    const { el, region, start, clamped } = taken;
+    // Of a note above it a line of code may be the end with nothing of the line picked, as Chrome leaves three
+    // clicks. A range to there would have every note under this one, so it ends with the last letter picked.
+    const last = isTurned && !clamped.end ? seenIn(el, start, taken.end) : null;
+    const end = edgeOf(last, "end") ?? taken.end;
     const moved =
       start.node !== ends.startContainer ||
       start.offset !== ends.startOffset ||
@@ -982,9 +1028,13 @@ function SelectionAction<T>({
         if (!own) {
           dragging.current = true;
           letPass(event.pointerType === "mouse" && event.button === 0);
+          const selection = view.getSelection();
           pressed.current = pressOf(
             event,
-            view.getSelection(),
+            selection,
+            selection === null || regions === null
+              ? null
+              : (endsOf(selection, regions)?.ends ?? null),
             pressed.current,
           );
           return;
@@ -1049,7 +1099,7 @@ function SelectionAction<T>({
       letPass(false);
       again.current = () => {};
     };
-  }, [decide, ownerOf]);
+  }, [regions, decide, ownerOf]);
 
   const dir = useOverlayDirection(
     shown !== null,

@@ -128,12 +128,17 @@ export function drawnIn(node: Node): Node | null {
   return (node as Element).assignedSlot ?? node.parentNode;
 }
 
-/** What is drawn in `node`, or in its shadow root, and what of the page's a slot takes in. */
+/**
+ * What is drawn in `node`, or in its shadow root, and what of the page's a slot takes in, or its own where it takes
+ * none. A slot in a slot is one of these itself, as `drawnIn` has it.
+ */
 export function kidsOf(node: Node): Node[] {
   const content = isElement(node) ? (node.shadowRoot ?? node) : node;
-  return isElement(content) && content.localName === "slot"
-    ? (content as HTMLSlotElement).assignedNodes({ flatten: true })
-    : [...content.childNodes];
+  const taken =
+    isElement(content) && content.localName === "slot"
+      ? (content as HTMLSlotElement).assignedNodes()
+      : [];
+  return taken.length > 0 ? taken : [...content.childNodes];
 }
 
 /**
@@ -163,6 +168,32 @@ export function boxesAround(node: Node): Set<Node> {
   const boxes = new Set<Node>();
   for (let at: Node | null = node; at !== null; at = drawnIn(at)) boxes.add(at);
   return boxes;
+}
+
+/**
+ * Whether `a` is drawn after `b`. The document's order, in which a selection's ends are told, is another one where
+ * there are slots: a shadow root comes before all that its host takes into them, so a line of code below a note is
+ * before the note, and two notes are as they were written, not as the lines they are on.
+ */
+export function isDrawnAfter(a: SelectionPoint, b: SelectionPoint): boolean {
+  const from = drawnAt(a);
+  const to = drawnAt(b);
+  const around = boxesAround(to.node);
+  let box: Node | null = from.node;
+  let inFrom: Node | null = null;
+  while (box !== null && !around.has(box)) {
+    inFrom = box;
+    box = drawnIn(box);
+  }
+  // A host draws nothing beside its shadow root, so a place among what is in it is neither before that nor after.
+  if (box === null || (isElement(box) && box.shadowRoot !== null)) return false;
+  let inTo: Node | null = null;
+  for (let at = to.node; at !== box; at = drawnIn(at) as Node) inTo = at;
+  const kids = kidsOf(box);
+  // A place between two nodes is half a step before the second.
+  const at = (kid: Node | null, offset: number) =>
+    kid === null ? offset - 0.5 : kids.indexOf(kid);
+  return at(inFrom, from.offset) > at(inTo, to.offset);
 }
 
 /**

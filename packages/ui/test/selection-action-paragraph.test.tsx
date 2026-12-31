@@ -7,10 +7,14 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { seenIn } from "../src/components/selection-action/seen.ts";
+import {
+  isDrawnAfter,
+  seenIn,
+} from "../src/components/selection-action/seen.ts";
 import {
   SelectionAction,
   SelectionActionProvider,
+  type TextSelection,
   useSelectionRegion,
 } from "../src/components/selection-action.tsx";
 
@@ -22,6 +26,20 @@ import {
 // Chrome and Firefox.
 
 type Point = [node: Node, offset: number];
+
+/** What is taken off the page takes the selection of it along. */
+const isOnPage = (end: Point | null): end is Point =>
+  end?.[0].isConnected === true;
+
+/** An end as the selection itself tells it: in Chrome and WebKit the place of the host, for all that is in a shadow root. */
+function told(end: Point | null): [Node | null, number] {
+  if (!isOnPage(end)) return [null, 0];
+  const root = end[0].getRootNode();
+  if (root === document) return end;
+  const { host } = root as ShadowRoot;
+  const holder = host.parentNode as Node;
+  return [holder, [...holder.childNodes].indexOf(host)];
+}
 
 /** The window's selection, set from outside as a browser sets it, its ends told as `getComposedRanges` does. */
 class FakeSelection {
@@ -47,24 +65,25 @@ class FakeSelection {
     document.dispatchEvent(new Event("selectionchange"));
   }
   get anchorNode() {
-    return this.anchor?.[0] ?? null;
+    return told(this.anchor)[0];
   }
   get anchorOffset() {
-    return this.anchor?.[1] ?? 0;
+    return told(this.anchor)[1];
   }
   get focusNode() {
-    return this.focus?.[0] ?? null;
+    return told(this.focus)[0];
   }
   get focusOffset() {
-    return this.focus?.[1] ?? 0;
+    return told(this.focus)[1];
   }
   /** The ends in the page's order. */
   ends(): [Point, Point] | null {
     const { anchor, focus } = this;
-    if (anchor === null || focus === null) return null;
+    if (!isOnPage(anchor) || !isOnPage(focus)) return null;
+    const isInOne = anchor[0].getRootNode() === focus[0].getRootNode();
     const outer = ([node, offset]: Point): Point => {
       const root = node.getRootNode();
-      return root === document
+      return isInOne || root === document
         ? [node, offset]
         : [(root as ShadowRoot).host, 0];
     };
@@ -90,8 +109,15 @@ class FakeSelection {
   getRangeAt() {
     return this.live() as Range;
   }
+  /** Of lines in one shadow root, as Chrome has it: those alone, and nothing that a slot between them takes in. */
   toString() {
-    return this.live()?.toString() ?? "";
+    const ends = this.ends();
+    if (ends === null || ends[0][0].getRootNode() !== ends[1][0].getRootNode())
+      return "";
+    const range = document.createRange();
+    range.setStart(...ends[0]);
+    range.setEnd(...ends[1]);
+    return range.toString();
   }
   getComposedRanges({ shadowRoots = [] }: GetComposedRangesOptions = {}) {
     const ends = this.ends();
@@ -172,6 +198,7 @@ afterEach(() => {
 });
 
 const texts: string[] = [];
+const ranges: Range[] = [];
 
 function Region({ children }: { children: ReactNode }) {
   return (
@@ -198,8 +225,9 @@ function show(body: ReactNode, outside?: ReactNode) {
       <Region>{body}</Region>
       {outside}
       <SelectionAction>
-        {({ text }) => {
+        {({ text, range }) => {
           texts.push(text);
+          ranges.push(range);
           return <button type="button">Quote reply</button>;
         }}
       </SelectionAction>
@@ -748,7 +776,7 @@ const INLINE = {
     <span style={{ display: "inline", position: "relative" }}>
       word
       <span style={{ display: "block", position: "absolute" }}>
-        <svg />
+        <svg style={{ display: "inline" }} />
       </span>
     </span>
   ),
@@ -1478,6 +1506,630 @@ describe("Three clicks before a slot, and on what is in it", () => {
     );
     expect(texts.at(-1)).toBe("Slotted.");
   });
+});
+
+/**
+ * Gives `host` a shadow root of `rows`, whose slots take in what of the page is named for them. This DOM does not tell
+ * which nodes a slot has, nor which slot one is in.
+ */
+function slotted(host: Element, rows: string): ShadowRoot {
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = rows;
+  for (const slot of root.querySelectorAll("slot")) {
+    const taken = [...host.children].filter(
+      (kid) => (kid.getAttribute("slot") ?? "") === slot.name,
+    );
+    slot.assignedNodes = ({ flatten = false } = {}) =>
+      taken.flatMap((kid) =>
+        flatten && kid.localName === "slot"
+          ? (kid as HTMLSlotElement).assignedNodes({ flatten })
+          : [kid],
+      );
+    for (const kid of taken)
+      Object.defineProperty(kid, "assignedSlot", { value: slot });
+  }
+  return root;
+}
+
+// Notes between lines of code: each is the page's own, in a slot of the shadow root that draws the lines, as
+// `@pierre/diffs` has them. Chrome tells a selection's ends in the document's order, a shadow root's lines before
+// every note, wherever the notes stand; what it lights and copies is by the order they are drawn in.
+describe("A selection where notes stand in slots between lines of code (UI-798)", () => {
+  // By the names in `TOPS`, each row is where the note in it is, or between the two.
+  const ROWS = `
+    <div id="zero">line 1</div>
+    <div id="before"><slot name="one"></slot></div>
+    <div id="more">line 2</div>
+    <div id="after"><slot name="two"></slot></div>
+    <div id="last">line 3<slot name="none"></slot></div>
+    <div id="last">line 4</div>`.replace(/\n\s*/g, "");
+  let root: ShadowRoot;
+  const row = (n: number) => root.children[n] as HTMLElement;
+  /** The words of line `n`, from 1. */
+  const code = (n: number) => row([0, 2, 4, 5][n - 1] as number).firstChild;
+  const at = (n: number, offset = 0): Point => [code(n) as Text, offset];
+
+  /** Two notes in a file, `turned` with the lower written first, and prose on either side of it. */
+  function showNotes(
+    one: ReactNode = <p id="before">Note one here.</p>,
+    isTurned = false,
+    two: ReactNode = <p id="after">Note two here.</p>,
+  ) {
+    const notes = [
+      <div key="one" slot="one">
+        <b id="head">Alice</b>
+        {one}
+      </div>,
+      <div key="two" slot="two">
+        {two}
+      </div>,
+    ];
+    show(
+      <>
+        <p id="zero">Zero stands first.</p>
+        <div id="file">{isTurned ? notes.reverse() : notes}</div>
+        <p id="last">Last of them all.</p>
+      </>,
+    );
+    root = slotted(el("file"), ROWS);
+  }
+
+  it("is of the note three clicks were on, though its end is told first", async () => {
+    showNotes();
+    // From the note's own start to the line under it.
+    const ends: [Point, Point] = [
+      [words("before"), 0],
+      [row(2), 0],
+    ];
+    [selection.anchor, selection.focus] = ends;
+    expect(selection.ends()).toEqual([...ends].reverse());
+    await triple("before", ends[1]);
+    expect(texts.at(-1)).toBe("Note one here.");
+    expect(action()).toBeTruthy();
+    // It is lit and copied right as it is, and the arrow keys go on from there.
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+    // Not all the file has from there on, the note under it too.
+    expect(String(ranges.at(-1))).toBe("Note one here.");
+    await triple("after", [row(4), 0]);
+    expect(texts.at(-1)).toBe("Note two here.");
+  });
+
+  it("is of that note where the hand shook, and at a fourth click", async () => {
+    showNotes();
+    const y = (TOPS.before as number) + 10;
+    const ends: [Point, Point] = [
+      [words("before"), 0],
+      [row(2), 0],
+    ];
+    await press(el("before"), y, ends, { detail: 3, toY: y + 2 });
+    expect(texts.at(-1)).toBe("Note one here.");
+    selection.removeAllRanges();
+    await settle();
+    texts.length = 0;
+    await press(el("before"), y, ends, { detail: 4 });
+    expect(texts.at(-1)).toBe("Note one here.");
+  });
+
+  it("is of all of the note's paragraph where the browser stopped at a person in it", async () => {
+    showNotes(
+      <p id="before">
+        {"Note "}
+        <span style={{ display: "inline", position: "absolute" }}>
+          <svg style={{ display: "inline" }} />
+        </span>
+        <span id="rest" style={{ display: "inline" }}>
+          one here.
+        </span>
+      </p>,
+    );
+    await press(
+      el("rest"),
+      70,
+      [
+        [words("rest"), 0],
+        [row(2), 0],
+      ],
+      { detail: 3 },
+    );
+    expect(texts.at(-1)).toBe("Note one here.");
+    expect(selection.setBaseAndExtent).toHaveBeenCalledExactlyOnceWith(
+      words("before"),
+      0,
+      row(2),
+      0,
+    );
+  });
+
+  it("is of the line three clicks were on, where WebKit passes the note under it", async () => {
+    showNotes();
+    const line = code(1) as Text;
+    const pick = (to: Point, detail: number) =>
+      press(row(0), 30, [[line, 0], to], { detail });
+    // Of the word, and then of the line, the selection itself tells the same.
+    await pick([line, 4], 2);
+    const { focusNode, focusOffset } = selection;
+    await pick([row(2), 0], 3);
+    expect([focusNode, focusOffset]).toEqual([
+      selection.focusNode,
+      selection.focusOffset,
+    ]);
+    expect(texts.at(-1)).toBe("line 1");
+    // The note was lit with it.
+    expect(selection.ends()).toEqual([at(1), at(1, line.length)]);
+  });
+
+  it("is of the one paragraph of a note that has several", async () => {
+    showNotes(
+      <>
+        <p id="before">Note one here.</p>
+        <p id="badge">Its second.</p>
+      </>,
+    );
+    await triple("before", [el("badge"), 0]);
+    expect(texts.at(-1)).toBe("Note one here.");
+    await triple("badge", [row(2), 0]);
+    expect(texts.at(-1)).toBe("Its second.");
+  });
+
+  it.each<[string, () => [Point, Point], string]>([
+    [
+      "from a note down to a line",
+      () => [[words("before"), 5], at(2, 4)],
+      "one here.\nline",
+    ],
+    [
+      "from a line up to a note",
+      () => [at(3, 4), [words("before"), 5]],
+      "one here.\nline 2\nNote two here.\nline",
+    ],
+    [
+      "from a line down to a note",
+      () => [at(1, 5), [words("before"), 4]],
+      "1\nAlice\nNote",
+    ],
+    [
+      "from a note to the next",
+      () => [
+        [words("before"), 9],
+        [words("after"), 4],
+      ],
+      "here.\nline 2\nNote",
+    ],
+    [
+      "from a line to one past a note",
+      () => [at(1, 5), at(2, 4)],
+      "1\nAlice\nNote one here.\nline",
+    ],
+    [
+      "from a line to the one right under it",
+      () => [at(3, 5), at(4, 4)],
+      // The browser's own words, as the slot between them is empty.
+      "3line",
+    ],
+    [
+      "from a note out to the prose under the file",
+      () => [
+        [words("after"), 9],
+        [words("last"), 4],
+      ],
+      "here.\nline 3\nline 4\nLast",
+    ],
+  ])("dragged %s is what is between the two", async (_, ends, text) => {
+    showNotes();
+    const [from, to] = ends();
+    await press(el("zero"), 30, [from, to], { to: el("last"), toY: 350 });
+    expect(texts.at(-1)?.replace(/\n+/g, "\n")).toBe(text);
+    // Pressed at the one or at the other.
+    selection.removeAllRanges();
+    await press(el("last"), 350, [to, from], { to: el("zero"), toY: 30 });
+    expect(texts.at(-1)?.replace(/\n+/g, "\n")).toBe(text);
+  });
+
+  it("goes by the lines two notes are on, not by which was written first", async () => {
+    showNotes(undefined, true);
+    const ends: [Point, Point] = [
+      [words("before"), 9],
+      [words("after"), 4],
+    ];
+    const { getClientRects } = Range.prototype;
+    const { contexts } = vi.mocked(getClientRects).mock;
+    contexts.length = 0;
+    await press(el("before"), 70, ends, { to: el("after"), toY: 310 });
+    // The action is placed by what is picked at either end.
+    const measured = contexts.map(String);
+    expect(measured).toContain("here.");
+    expect(measured).toContain("Note");
+    expect(texts.at(-1)?.replace(/\n+/g, "\n")).toBe("here.\nline 2\nNote");
+    expect(ranges.at(-1)?.collapsed).toBe(false);
+    expect(ranges.at(-1)?.intersectsNode(el("before"))).toBe(true);
+    expect(ranges.at(-1)?.intersectsNode(el("after"))).toBe(true);
+  });
+
+  it("is of the note clicked where WebKit goes on to one that was written next and stands above it", async () => {
+    showNotes(undefined, true);
+    // From the lower note's own start to the start of the upper one: nothing of the lower is between the two.
+    await triple("after", [words("head"), 0]);
+    expect(texts.at(-1)).toBe("Note two here.");
+    expect(selection.anchor).toEqual([words("after"), 0]);
+    expect(selection.focus).toEqual(end("after"));
+    // Where the hand shook too.
+    selection.removeAllRanges();
+    await triple("after", [words("head"), 0], { toY: 312 });
+    expect(texts.at(-1)).toBe("Note two here.");
+    // Chrome ends it at the line under it, which is what is told first there.
+    selection.setBaseAndExtent.mockClear();
+    await triple("after", [row(4), 0]);
+    expect(texts.at(-1)).toBe("Note two here.");
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+  });
+
+  it("is of the paragraph the hand shook on, though what comes next stands beside it", async () => {
+    showNotes();
+    TOPS.more = 40;
+    // A line of the right column, higher up than the note, and on past the note's foot.
+    const next: Point = [el("after"), 0];
+    await press(el("before"), 70, [[words("before"), 0], next], {
+      detail: 3,
+      toY: 72,
+    });
+    expect(texts.at(-1)).toBe("Note one here.");
+    TOPS.more = 200;
+  });
+
+  it("dragged on by the paragraph ends with the one the mouse was let go of on", async () => {
+    showNotes();
+    const drag = async (to: Element, toY: number, focus: Point) => {
+      selection.removeAllRanges();
+      await press(el("before"), 70, [[words("before"), 0], focus], {
+        detail: 3,
+        to,
+        toY,
+      });
+      return texts.at(-1)?.replace(/\n+/g, "\n");
+    };
+    // WebKit, which has no place for its end in a shadow root, goes on to the next note, over the line between.
+    const next: Point = [el("after"), 0];
+    expect(await drag(el("before"), 72, next)).toBe("Note one here.");
+    expect(await drag(row(2), 200, next)).toBe("Note one here.\nline 2");
+    expect(await drag(el("after"), 310, [row(4), 0])).toBe(
+      "Note one here.\nline 2\nNote two here.",
+    );
+  });
+});
+
+describe("What a drag from three clicks on a note has, by where the mouse was", () => {
+  // The upper note's row goes down to the foot of its second paragraph.
+  const ROWS =
+    '<div id="badge"><slot name="one"></slot></div><div id="more">line</div><div id="after"><slot name="two"></slot></div>';
+  const upper = (
+    <div key="one" slot="one">
+      <p id="before">Upper one.</p>
+      <p id="badge">Upper two.</p>
+    </div>
+  );
+  const lower = (
+    <div key="two" slot="two">
+      <p id="after">Lower one.</p>
+      <p id="last">Lower two.</p>
+    </div>
+  );
+  const drag = (to: string, focus: Point) =>
+    press(el("before"), 70, [[words("before"), 0], focus], {
+      detail: 3,
+      to: el(to),
+      toY: (TOPS[to] as number) + 10,
+    });
+
+  it("is none of the line under the note, let go of on the note's next paragraph", async () => {
+    show(<div id="file">{[upper, lower]}</div>);
+    slotted(el("file"), ROWS);
+    // WebKit's end, over the line.
+    await drag("badge", [el("after"), 0]);
+    expect(texts.at(-1)?.split(/\n+/)).toEqual(["Upper one.", "Upper two."]);
+  });
+
+  it("is no more of a lower note than was come to, though that was written first", async () => {
+    show(
+      <>
+        <div id="file">{[lower, upper]}</div>
+        <p id="zero">Below them all.</p>
+      </>,
+    );
+    slotted(el("file"), ROWS);
+    await drag("after", [el("zero"), 0]);
+    expect(texts.at(-1)?.split(/\n+/)).toEqual([
+      "Upper one.",
+      "Upper two.",
+      "line",
+      "Lower one.",
+    ]);
+  });
+});
+
+describe("Three clicks, and where the mouse was", () => {
+  it("dragged to the row under a br have that one too, which stands in the same block", async () => {
+    const INLINE_ROW = { display: "inline" };
+    show(
+      <>
+        <p>
+          <span id="before" style={INLINE_ROW}>
+            Row one.
+          </span>
+          <br style={INLINE_ROW} />
+          <span id="badge" style={INLINE_ROW}>
+            Row two.
+          </span>
+        </p>
+        <p id="after">After it.</p>
+      </>,
+    );
+    const drag = (to: string, toY: number, focus: Point) =>
+      press(el("before"), 70, [[words("before"), 0], focus], {
+        detail: 3,
+        to: el(to),
+        toY,
+      });
+    await drag("badge", 90, [el("after"), 0]);
+    // The selection's own words, which has no line feed of a `br` here.
+    expect(texts.at(-1)).toBe("Row one.Row two.");
+    selection.removeAllRanges();
+    await drag("before", 72, [el("after"), 0]);
+    expect(texts.at(-1)).toBe("Row one.");
+  });
+
+  it("on what cannot be selected stay on the paragraph the browser took them for, the one before it", async () => {
+    show(PROSE);
+    const button = el("code").querySelector("button") as Element;
+    await press(button, 110, [[words("before"), 0], end("before")], {
+      detail: 3,
+    });
+    expect(texts.at(-1)).toBe("Before the code.");
+  });
+});
+
+describe("Three clicks in a slot, wherever the region is", () => {
+  it("change nothing on a note that is no region, though the browser goes on to one that is", async () => {
+    function Notes() {
+      return (
+        <div id="file">
+          <p slot="two" id="after">
+            Note two here.
+          </p>
+          <p slot="one" id="before" ref={useSelectionRegion("note")}>
+            Note one here.
+          </p>
+        </div>
+      );
+    }
+    render(
+      <SelectionActionProvider>
+        <Notes />
+        <SelectionAction>
+          {() => <button type="button">Quote reply</button>}
+        </SelectionAction>
+      </SelectionActionProvider>,
+    );
+    slotted(
+      el("file"),
+      '<div><slot name="one"></slot></div><div>line</div><div><slot name="two"></slot></div>',
+    );
+    await triple("after", [words("before"), 0]);
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+    expect(action()).toBeNull();
+  });
+
+  it("are on the note alone where it is the region, and the lines around it are in none", async () => {
+    show(<p id="zero">Zero stands first.</p>);
+    cleanup();
+    function Note() {
+      return (
+        <div id="file">
+          <div slot="one">
+            <p id="before" ref={useSelectionRegion("note")}>
+              Note one here.
+            </p>
+          </div>
+        </div>
+      );
+    }
+    texts.length = 0;
+    render(
+      <SelectionActionProvider>
+        <Note />
+        <SelectionAction>
+          {({ text }) => {
+            texts.push(text);
+            return <button type="button">Quote reply</button>;
+          }}
+        </SelectionAction>
+      </SelectionActionProvider>,
+    );
+    const root = slotted(
+      el("file"),
+      '<div>line 1</div><div><slot name="one"></slot></div><div>line 2</div>',
+    );
+    await triple("before", [root.children[2] as Element, 0]);
+    expect(texts.at(-1)).toBe("Note one here.");
+    expect(action()).toBeTruthy();
+    // Of words in the note alone the browser's own text is all.
+    vi.spyOn(selection, "toString").mockReturnValue("one, as it has it");
+    await press(el("before"), 70, [
+      [words("before"), 5],
+      [words("before"), 8],
+    ]);
+    expect(texts.at(-1)).toBe("one, as it has it");
+    // From a line around it, into it: that is not the region's.
+    await press(
+      el("before"),
+      70,
+      [
+        [root.children[0]?.firstChild as Text, 2],
+        [words("before"), 4],
+      ],
+      { to: el("before"), toY: 71 },
+    );
+    expect(action()).toBeNull();
+  });
+
+  it("dragged out of a note that clamps them end at its edge", async () => {
+    let handed: TextSelection<string> | undefined;
+    function Note() {
+      const ref = useSelectionRegion("note", { overflow: "clamp" });
+      return (
+        <div id="file">
+          <div slot="one" id="note" ref={ref}>
+            <p id="before">Note one here.</p>
+          </div>
+        </div>
+      );
+    }
+    render(
+      <SelectionActionProvider>
+        <Note />
+        <SelectionAction<string>>
+          {(given) => {
+            handed = given;
+            return <button type="button">Quote reply</button>;
+          }}
+        </SelectionAction>
+      </SelectionActionProvider>,
+    );
+    const root = slotted(
+      el("file"),
+      '<div><slot name="one"></slot></div><div>line 2</div>',
+    );
+    const line = root.children[1] as Element;
+    await press(
+      el("before"),
+      70,
+      [
+        [words("before"), 5],
+        [line.firstChild as Text, 4],
+      ],
+      { to: line, toY: 90 },
+    );
+    expect(handed?.text).toBe("one here.");
+    expect(handed?.clamped).toEqual({ start: false, end: true });
+    expect(handed?.end).toEqual({ node: el("note"), offset: 1 });
+  });
+
+  it("are on the words alone in a slot that is itself in a slot", async () => {
+    show(
+      <div id="card">
+        <div slot="one">
+          <p id="before">Note one here.</p>
+          <p id="after">Note two here.</p>
+        </div>
+      </div>,
+    );
+    const outer = slotted(
+      el("card"),
+      '<div>line 1</div><section><slot name="one"></slot></section><div>line 2</div>',
+    );
+    const inner = slotted(
+      outer.querySelector("section") as Element,
+      "<div>inner 1</div><div><slot></slot></div><div>inner 2</div>",
+    );
+    await triple("before", [el("after"), 0]);
+    expect(texts.at(-1)).toBe("Note one here.");
+    await triple("after", [inner.children[2] as Element, 0]);
+    expect(texts.at(-1)).toBe("Note two here.");
+  });
+
+  it("dragged on have the words a slot has of its own, where it takes none", async () => {
+    show(
+      <>
+        <p id="before">Before the code.</p>
+        <div id="card" />
+      </>,
+    );
+    const root = slotted(
+      el("card"),
+      "<div>line 1</div><div><slot><p>Its own one.</p></slot></div><div>line 2</div>",
+    );
+    const own = root.querySelector("p")?.firstChild as Text;
+    await press(
+      el("before"),
+      70,
+      [
+        [words("before"), 7],
+        [own, 7],
+      ],
+      { to: own.parentElement as Element, toY: 90 },
+    );
+    expect(texts.at(-1)?.split(/\n+/)).toEqual([
+      "the code.",
+      "line 1",
+      "Its own",
+    ]);
+  });
+
+  it("are in the order two slots in one slot are drawn in", async () => {
+    show(
+      <div id="card">
+        <p slot="two" id="after">
+          Note two here.
+        </p>
+        <p slot="one" id="before">
+          Note one here.
+        </p>
+      </div>,
+    );
+    const outer = slotted(
+      el("card"),
+      '<section><slot name="one"></slot><slot name="two"></slot></section><div>line</div>',
+    );
+    slotted(outer.firstChild as Element, "<div>inner</div><slot></slot>");
+    await press(
+      el("before"),
+      70,
+      [
+        [words("before"), 5],
+        [words("after"), 8],
+      ],
+      { to: el("after"), toY: 310 },
+    );
+    expect(texts.at(-1)?.split(/\n+/)).toEqual(["one here.", "Note two"]);
+  });
+
+  it("have the words a slot in their own line takes in", async () => {
+    show(
+      <div id="card">
+        <b slot="one" style={{ display: "inline" }}>
+          slotted
+        </b>
+      </div>,
+    );
+    const root = slotted(
+      el("card"),
+      '<p>Some <slot name="one" style="display: contents"></slot> words.</p><p>line 2</p>',
+    );
+    const [line, next] = root.children as unknown as [Element, Element];
+    await press(
+      line,
+      10,
+      [
+        [line.firstChild as Text, 0],
+        [next, 0],
+      ],
+      { detail: 3 },
+    );
+    expect(texts.at(-1)).toBe("Some slotted words.");
+  });
+});
+
+it("A place among what a host has is neither before what its shadow root draws nor after", () => {
+  show(PROSE);
+  const host = el("code").querySelector(".host") as Element;
+  const inside = { node: line("code", 1) as Node, offset: 2 };
+  for (const offset of [0, host.childNodes.length]) {
+    expect(isDrawnAfter({ node: host, offset }, inside)).toBe(false);
+    expect(isDrawnAfter(inside, { node: host, offset })).toBe(false);
+  }
+  const before = { node: words("before"), offset: 3 };
+  expect(isDrawnAfter(inside, before)).toBe(true);
+  expect(isDrawnAfter(before, inside)).toBe(false);
+  expect(isDrawnAfter(before, before)).toBe(false);
 });
 
 it("Nothing is seen between two ends the wrong way round", () => {
