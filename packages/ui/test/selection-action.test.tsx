@@ -1045,7 +1045,7 @@ describe("SelectionAction", () => {
         const { host, prose, after, texts } = mountFenced();
         const shadow = host.shadowRoot as ShadowRoot;
         shadow.innerHTML =
-          '<div style="white-space: pre">const a = 1;</div><div style="white-space: pre">\n</div><div style="white-space: pre">const b = 2;</div><div data-gutter style="user-select: none">3</div>';
+          '<div style="white-space: pre">const a = 1;  \n</div><div style="white-space: pre">\n</div><div style="white-space: pre">const b = 2;</div><div data-gutter style="user-select: none">3</div>';
         selectComposed(host, [prose, 3], [after, 5]);
         await screen.findByRole("button", { name: "Quote reply" });
         expect(texts.at(-1)).toBe(
@@ -1255,6 +1255,43 @@ describe("SelectionAction", () => {
       select(gamma, 2, after, 3);
       await settle();
       expect(comment()).toBeNull();
+    });
+
+    // Its text is read off the page there, not the browser's own.
+    it("reads what can be selected in what cannot, on its line or on one of its own (UI-799)", async () => {
+      const { seen, file, alpha, after } = mountFile();
+      const no = "display: inline; user-select: none";
+      const row = "display: block; user-select: none";
+      const name =
+        '<span style="display: inline; user-select: all">@bot-one</span>';
+      const [first] = file.querySelectorAll("p");
+      for (const [html, text] of [
+        [`Alpha <a style="${no}">B${name}</a> beta`, "Alpha @bot-one beta"],
+        [`Alpha <a style="${no}">@bot-one</a> beta`, "Alpha beta"],
+        [
+          `Alpha<div style="${row}">by ${name}<br></div>beta`,
+          "Alpha\n@bot-one\nbeta",
+        ],
+        [`Alpha<div style="${row}">by<br></div>beta`, "Alphabeta"],
+      ] as const) {
+        (first as Element).innerHTML = html;
+        select(first?.firstChild ?? alpha, 0, after, 3);
+        expect((await shown(seen)).text.split("\n\n")[0]).toBe(text);
+        window.getSelection()?.removeAllRanges();
+        await waitFor(() => expect(comment()).toBeNull());
+      }
+    });
+
+    it("reads a region that stands in what cannot be selected by that", async () => {
+      const { seen, file, after } = mountFile();
+      (file.parentElement as Element).setAttribute(
+        "style",
+        "user-select: none",
+      );
+      file.innerHTML =
+        '<p>by <span style="display: inline; user-select: all">@bot-one</span></p>';
+      select(file.firstChild?.firstChild as Text, 0, after, 3);
+      expect((await shown(seen)).text).toBe("@bot-one");
     });
 
     it("moves the end of a selection run past the region's end to that end", async () => {

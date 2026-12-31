@@ -33,7 +33,8 @@ import {
   edgeOf,
   hostsOf,
   isDrawnAfter,
-  isUnselectable,
+  isInSelectable,
+  isSelectableIn,
   kidsOf,
   parentOf,
   placeOf,
@@ -281,6 +282,8 @@ function textOf(
   let inside = false;
   let done = false;
   let text = "";
+  /** The last letter of it: looked for in a long text, it has all of that gone through for each piece. */
+  let last = "";
   let owed = 0;
   /** Whether the text ends on a line feed the page keeps. */
   let feeds = false;
@@ -289,13 +292,16 @@ function textOf(
   };
   const write = (chunk: string, keep: boolean) => {
     let piece = keep ? chunk : chunk.replace(/[\t\n\f\r ]+/g, " ");
-    const fresh = text === "" || owed > 0 || /[ \n]$/.test(text);
+    const fresh = text === "" || owed > 0 || last === " " || last === "\n";
     if (!keep && fresh) piece = piece.replace(/^ /, "");
     if (piece === "") return;
-    if (owed > 0 && text !== "")
-      text = `${text.replace(/ +$/, "")}${"\n".repeat(owed)}`;
+    if (owed > 0 && text !== "") {
+      if (last === " ") text = text.replace(/ +$/, "");
+      text += "\n".repeat(owed);
+    }
     owed = 0;
     text += piece;
+    last = piece.at(-1) as string;
     feeds = keep && piece.endsWith("\n");
   };
   /** Goes by what no reader selects, an end of the selection perhaps. */
@@ -305,27 +311,29 @@ function textOf(
   };
   const at = (node: Node, offset: number, point: SelectionPoint) =>
     point.node === node && point.offset === offset;
-  const visit = (node: Node, keep: boolean) => {
+  const visit = (node: Node, keep: boolean, isIn: boolean) => {
     if (done || (!inside && !holding.has(node))) return;
     if (node.nodeType === 3) {
       const text = node as Text;
       const from = node === start.node ? start.offset : 0;
       if (node === start.node) inside = true;
       const to = node === end.node ? end.offset : text.length;
-      write(text.data.slice(from, to), keep);
+      if (isIn) write(text.data.slice(from, to), keep);
       if (node === end.node) done = true;
       return;
     }
     let breaks = 0;
     let cell = false;
     let content: Node = node;
+    const was = { text, owed };
     if (isElement(node)) {
       if (UNREAD.has(node.localName)) return pass(node);
       const style = getComputedStyle(node);
-      if (style.display === "none" || isUnselectable(style)) return pass(node);
+      if (style.display === "none") return pass(node);
+      isIn = isSelectableIn(style, isIn);
       keep = /^(pre|break-spaces)/.test(style.whiteSpace);
       if (node.localName === "br") {
-        if (inside) write("\n", true);
+        if (inside && isIn) write("\n", true);
         return;
       }
       breaks = breaksOf(node, style.display);
@@ -341,7 +349,12 @@ function textOf(
       if (at(content, i, end)) done = true;
       const kid = kids[i];
       if (done || kid === undefined) break;
-      visit(kid, keep);
+      visit(kid, keep, isIn);
+    }
+    // What cannot be selected is as good as not there, but for what in it can.
+    if (!isIn && text === was.text) {
+      owed = was.owed;
+      return;
     }
     // A row's cells apart by a tab, as `innerText` has them.
     if (cell && inside && !done) write("\t", true);
@@ -349,11 +362,12 @@ function textOf(
     // of code is one line, not two.
     if (breaks > 0 && feeds && !done) {
       text = text.slice(0, -1);
+      last = text.at(-1) ?? "";
       feeds = false;
     }
     owe(breaks);
   };
-  visit(scope, false);
+  visit(scope, false, isInSelectable(scope));
   return text.replace(/ +$/, "");
 }
 

@@ -930,6 +930,190 @@ describe("Three clicks on a paragraph with something in it that breaks no line (
   });
 });
 
+/** A person in the text: a link that cannot be selected, to press, but for the name in it, to copy. */
+const Who = ({
+  name = "@bot-one",
+  select = "all",
+}: {
+  name?: string;
+  select?: "all" | "text" | "auto";
+}) => (
+  <a href="#who" style={{ display: "inline", userSelect: "none" }}>
+    <span style={{ display: "inline" }}>B</span>
+    <span className="name" style={{ display: "inline", userSelect: select }}>
+      {name}
+    </span>
+  </a>
+);
+
+describe("Three clicks on a paragraph with a name that alone can be selected in a link (UI-799)", () => {
+  const nameIn = (root: ParentNode, n = 0) =>
+    root.querySelectorAll(".name")[n]?.firstChild as Text;
+  const lines = (line: ReactNode) => (
+    <>
+      <p id="zero">Zero stands first.</p>
+      <p id="before">{line}</p>
+      <p id="after">After it all.</p>
+    </>
+  );
+  /** The third click, by which Chrome takes the paragraph's own words alone, the `n`th of its texts. */
+  async function third(n = 0) {
+    const text = own("before")[n] as Text;
+    const picked: [Point, Point] = [
+      [text, 0],
+      [text, text.length],
+    ];
+    await press(el("before"), 70, picked, { detail: 3 });
+    return selection.ends();
+  }
+  const start = (): Point => [own("before")[0] as Text, 0];
+  const no = (inner: ReactNode) => (
+    <span style={{ display: "inline", userSelect: "none" }}>{inner}</span>
+  );
+
+  it("take it in at the end, and at the start", async () => {
+    show(lines(<>Some words {<Who />}</>));
+    expect(await third()).toEqual([start(), [nameIn(el("before")), 8]]);
+    cleanup();
+    show(lines(<>{<Who />} some words.</>));
+    const [words] = own("before") as [Text];
+    expect(await third()).toEqual([
+      [nameIn(el("before")), 0],
+      [words, words.length],
+    ]);
+  });
+
+  it("take in both, and pass what else cannot be selected on the way", async () => {
+    show(
+      lines(
+        <>
+          {no("x")}
+          <Who name="@bot-two" /> say words <Who />
+          {no(<svg style={{ display: "inline" }} />)}
+        </>,
+      ),
+    );
+    expect(await third()).toEqual([
+      [nameIn(el("before")), 0],
+      [nameIn(el("before"), 1), 8],
+    ]);
+  });
+
+  it("take in one that is `text`, and one some boxes further in", async () => {
+    for (const line of [
+      <Who key="" select="text" />,
+      no(
+        <>
+          <b style={{ display: "inline" }}>by</b> <Who />
+        </>,
+      ),
+    ]) {
+      show(lines(<>Some words {line}</>));
+      expect(await third()).toEqual([start(), [nameIn(el("before")), 8]]);
+      cleanup();
+    }
+  });
+
+  it("have none of a link that has no such name", async () => {
+    show(lines(<>Some words {no("@bot-one")}</>));
+    await third();
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Firefox has one go by the link", true],
+    ["elsewhere it was written there", false],
+  ])("take in an `auto` one as %s", async (_, isFirefox) => {
+    vi.stubGlobal("CSS", {
+      ...CSS,
+      supports: (property: string, value: string) =>
+        isFirefox && property === "-moz-orient" && value === "inline",
+    });
+    show(lines(<>Some words {<Who select="auto" />}</>));
+    await third();
+    const [node] = selection.ends()?.[1] ?? [];
+    expect(node).toBe(isFirefox ? own("before")[0] : nameIn(el("before")));
+  });
+
+  it("end where the letters that can be selected do, within the name", async () => {
+    show(lines(<>Some words {<Who />}</>));
+    const name = nameIn(el("before"));
+    name.parentElement?.insertAdjacentHTML(
+      "beforeend",
+      '<i style="display: inline; user-select: none">!</i>',
+    );
+    expect(await third()).toEqual([start(), [name, 8]]);
+  });
+
+  it("stop at a line of its own in what cannot be selected, once it has a name", async () => {
+    const row = (inner: ReactNode) =>
+      no(<span style={{ display: "block" }}>{inner}</span>);
+    show(lines(<>Some words {row(<Who />)} and more.</>));
+    await third();
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+    cleanup();
+    show(lines(<>Some words {row("x")} and more.</>));
+    await third();
+    expect(selection.ends()?.[1]).toEqual([own("before")[1], 10]);
+  });
+
+  it("go on from the name past what stands by it in the link, and no further than a row in it", async () => {
+    const row = (inner: string) => (
+      <span style={{ display: "inline" }}>
+        <span style={{ display: "block" }}>{inner}</span>
+      </span>
+    );
+    show(
+      lines(
+        <>
+          Some words{" "}
+          {no(
+            <>
+              {row("x")}
+              <span style={{ display: "inline", userSelect: "text" }}>
+                @bot-one{row("bot-two")}
+              </span>
+            </>,
+          )}
+        </>,
+      ),
+    );
+    const name = [...el("before").querySelectorAll("span")]
+      .flatMap(({ childNodes }) => [...childNodes])
+      .find((node) => node.nodeValue === "@bot-one") as Text;
+    const picked: [Point, Point] = [
+      [name, 0],
+      [name, 4],
+    ];
+    await press(el("before"), 70, picked, { detail: 3 });
+    expect(selection.ends()).toEqual([start(), [name, 8]]);
+  });
+
+  const NAME =
+    '<i style="display: inline">B</i><span class="name" style="display: inline; user-select: all">@bot-one</span>';
+  const holder = lines(
+    <>
+      Some words <span id="in" style={{ display: "inline" }} />
+    </>,
+  );
+
+  it("take in one that a slot in such a box takes in", async () => {
+    show(holder);
+    el("in").innerHTML = NAME;
+    el("in").attachShadow({ mode: "open" }).innerHTML =
+      '<span style="display: inline; user-select: none"><slot style="display: contents"></slot></span>';
+    expect(await third()).toEqual([start(), [nameIn(el("before")), 8]]);
+  });
+
+  it("take in one in a shadow root", async () => {
+    show(holder);
+    const root = el("in").attachShadow({ mode: "open" });
+    root.innerHTML = `<span style="display: inline; user-select: none">${NAME}</span>`;
+    await third();
+    expect(texts.at(-1)).toBe("Some words @bot-one");
+  });
+});
+
 describe("A line that does end within the paragraph is no longer than that", () => {
   const untouched = () => {
     expect(selection.setBaseAndExtent).not.toHaveBeenCalled();

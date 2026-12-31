@@ -134,6 +134,23 @@ describe("The bar beside picked words", () => {
     expect(putAway(slot("selection-action-point") as HTMLElement)).toBe(false);
   });
 
+  it("stands under the last that can be selected, of a region in what cannot be", async () => {
+    show(
+      <p>
+        <span id="a" style={{ userSelect: "all" }}>
+          @bot-one
+        </span>
+        <span id="b"> wrote it</span>
+      </p>,
+      { a: { left: 120, top: 100 }, b: { left: 200, top: 100 } },
+    );
+    const around = document.getElementById("region")?.parentElement;
+    around?.style.setProperty("user-select", "none");
+    const el = await pick([textOf("a"), 0], [textOf("b"), 9]);
+    // The 8th letter, from 190 to 200.
+    expect(aimOf(el)).toBe(195);
+  });
+
   it("stops at the region's end, and the point goes on to the letter", async () => {
     show(<p id="a">{WORDS}</p>, { a: { left: 290, top: 100 } });
     const el = await pick([textOf("a"), 0], [textOf("a"), 35]);

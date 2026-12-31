@@ -1,4 +1,5 @@
 import { isElement, isShadowRoot } from "../../lib/other-window.ts";
+import { isFirefox } from "../../lib/platform.ts";
 
 /** One end of a selection: a boundary point, as a `Range`'s start or end is. */
 export type SelectionPoint = { node: Node; offset: number };
@@ -24,9 +25,38 @@ export const PICTURES: ReadonlySet<string> = new Set([
   "embed",
 ]);
 
-/** Whether a reader cannot select what is in an element of this style. Safari knows the prefixed name alone. */
-export function isUnselectable(style: CSSStyleDeclaration): boolean {
-  return (style.userSelect ?? style.webkitUserSelect) === "none";
+/** What `style` says of whether it can be selected. Safari knows the prefixed name alone. */
+const ruleOf = (style: CSSStyleDeclaration): string | undefined =>
+  style.userSelect ?? style.webkitUserSelect;
+
+/**
+ * Whether `rule` has words selected whatever is round them. `auto` is handed down as what is round it says, but in
+ * Firefox, which leaves it to be looked up: elsewhere one found in what cannot be selected was written there.
+ */
+const isOwnRule = (rule: string | undefined): boolean =>
+  /^(text|all|contain)$/.test(rule ?? "") || (rule === "auto" && !isFirefox());
+
+/**
+ * Whether a reader can select the words straight in an element of this style, `isIn` telling it of the element round
+ * it. One that cannot be selected may hold what can: a link to press with a person's name in it to copy (UI-799).
+ */
+export function isSelectableIn(
+  style: CSSStyleDeclaration,
+  isIn: boolean,
+): boolean {
+  const rule = ruleOf(style);
+  return rule !== "none" && (isIn || isOwnRule(rule));
+}
+
+/** Whether a reader can select the words straight in what is round `node`. */
+export function isInSelectable(node: Node): boolean {
+  for (let at = drawnIn(node); at !== null; at = drawnIn(at)) {
+    if (!isElement(at)) continue;
+    const rule = ruleOf(getComputedStyle(at));
+    if (rule === "none") return false;
+    if (isOwnRule(rule)) return true;
+  }
+  return true;
 }
 
 /** Whether an element of this style is a box of a pixel, which holds words for a screen reader alone. */
@@ -225,7 +255,7 @@ export function seenIn(
     if (holdingFar.has(node)) done = true;
     return null;
   };
-  const visit = (node: Node): Range | Element | null => {
+  const visit = (node: Node, isIn: boolean): Range | Element | null => {
     if (!inside && !holding.has(node)) {
       if (holdingFar.has(node)) done = true;
       return null;
@@ -234,6 +264,7 @@ export function seenIn(
       const text = node as Text;
       if (node === near.node) inside = true;
       if (node === far.node) done = true;
+      if (!isIn) return null;
       return letterIn(
         text,
         node === start.node ? start.offset : 0,
@@ -245,14 +276,12 @@ export function seenIn(
     if (isElement(node)) {
       if (UNREAD.has(node.localName)) return pass(node);
       const style = getComputedStyle(node);
-      if (
-        style.display === "none" ||
-        isUnselectable(style) ||
-        isSpokenOnly(style)
-      )
-        return pass(node);
-      if (PICTURES.has(node.localName) && !holding.has(node))
-        return boxOf(node) === undefined ? null : node;
+      if (style.display === "none" || isSpokenOnly(style)) return pass(node);
+      isIn = isSelectableIn(style, isIn);
+      if (PICTURES.has(node.localName)) {
+        if (!isIn) return pass(node);
+        if (!holding.has(node)) return boxOf(node) === undefined ? null : node;
+      }
       if (node.shadowRoot !== null) content = node.shadowRoot;
     }
     const kids = kidsOf(content);
@@ -262,7 +291,7 @@ export function seenIn(
       if (content === far.node && at === far.offset) done = true;
       const kid = kids[first ? at : at - 1];
       if (done || kid === undefined) break;
-      const seen = visit(kid);
+      const seen = visit(kid, isIn);
       if (seen !== null) return seen;
       if (done) break;
     }
@@ -270,7 +299,7 @@ export function seenIn(
     if (node === near.node) inside = true;
     return null;
   };
-  return visit(scope);
+  return visit(scope, isInSelectable(scope));
 }
 
 /** Where a letter, or a picture, starts or ends; null for none. */

@@ -8,7 +8,8 @@ import {
   edgeOf,
   hostsOf,
   isDrawnAfter,
-  isUnselectable,
+  isInSelectable,
+  isSelectableIn,
   kidsOf,
   nodeOf,
   PICTURES,
@@ -152,12 +153,14 @@ const isBoxInLine = (node: Node | null) =>
 /**
  * Where a paragraph that runs into `node` ends in it, or, not `isEnd`, begins, coming from after it; null
  * where it goes on past it. A box in the line that has rows in it is come to as a whole, unless `isInside`: then
- * the first of them is the paragraph's, as the browsers have it.
+ * the first of them is the paragraph's, as the browsers have it. `isIn` is whether the words straight in what is
+ * round it can be selected.
  */
 function breakIn(
   node: Node,
   isEnd: boolean,
   isInside: boolean,
+  isIn: boolean,
 ): SelectionPoint | null {
   if (node.nodeType === 3)
     return feedIn(node as Text, 0, (node as Text).length, isEnd);
@@ -170,11 +173,15 @@ function breakIn(
   // paragraph of its own there, in every browser.
   if (!isInLine(style.display))
     return isBoxInLine(drawnIn(node)) && !hasWords(node) ? null : beside;
-  if (PICTURES.has(node.localName) || isUnselectable(style)) return null;
+  if (PICTURES.has(node.localName)) return null;
+  isIn = isSelectableIn(style, isIn);
   const kids = kidsOf(node);
   for (const kid of isEnd ? kids : kids.reverse()) {
-    const stop = breakIn(kid, isEnd, isInside);
-    if (stop !== null) return !isInside && isBoxInLine(node) ? beside : stop;
+    const stop = breakIn(kid, isEnd, isInside, isIn);
+    if (stop === null) continue;
+    // Of what cannot be selected a row is only one once there is something in it that can.
+    if (!isIn && !hasWords(node)) return null;
+    return !isInside && isBoxInLine(node) ? beside : stop;
   }
   return null;
 }
@@ -205,10 +212,11 @@ function edgeOfParagraph(
     // A shadow root has nothing beside it.
     const kids = isShadowRoot(at) ? [at] : kidsOf(box);
     const here = kids.indexOf(at);
+    const isIn = isInSelectable(at);
     for (const kid of isEnd
       ? kids.slice(here + 1)
       : kids.slice(0, here).reverse()) {
-      const stop = breakIn(kid, isEnd, isInside);
+      const stop = breakIn(kid, isEnd, isInside, isIn);
       if (stop !== null) return stop;
     }
     if (isElement(box)) {
