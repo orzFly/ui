@@ -87,9 +87,11 @@ const RegionsContext = React.createContext<Map<Element, Region> | null>(null);
 /** The text selected inside one region, which a `SelectionAction`'s children act on. */
 export type TextSelection<T> = {
   /**
-   * The selected text, as `Selection.toString()` gives it. Of a selection clamped to its region
-   * it is the region's part alone, and of one that runs into a shadow root (a code block's lines),
-   * out of it or across it all of it, both read off the page with a line break between blocks.
+   * The selected text, as `Selection.toString()` gives it, with no empty line before it or after it, as
+   * three clicks on a paragraph have in some browsers: those between its lines stay, and so does what the first
+   * is indented by. Of empty lines alone it is `""`. Of a selection clamped to its region it is the region's part alone, and of one that
+   * runs into a shadow root (a code block's lines), out of it or across it all of it, both read off the
+   * page with a line break between blocks.
    */
   text: string;
   /**
@@ -369,6 +371,19 @@ function textOf(
   };
   visit(scope, false, isInSelectable(scope));
   return text.replace(/ +$/, "");
+}
+
+/**
+ * `text` with no empty line at its start or its end, where a line of nothing but spaces is one. Chrome and WebKit end
+ * three clicks at the start of the next paragraph, and have the line breaks up to there in the text (UI-802).
+ */
+function withoutEmptyEnds(text: string): string {
+  const from = text.length - text.trimStart().length;
+  const feed = text.indexOf("\n", text.trimEnd().length);
+  return text.slice(
+    text.lastIndexOf("\n", from - 1) + 1,
+    feed === -1 ? undefined : feed,
+  );
 }
 
 /** Every open shadow root in `scope`, nested ones too. */
@@ -991,7 +1006,7 @@ function SelectionAction<T>({
         last: fine ? seenIn(el, start, end) : null,
       };
       setShown({
-        text,
+        text: withoutEmptyEnds(text),
         range: whole,
         start,
         end,

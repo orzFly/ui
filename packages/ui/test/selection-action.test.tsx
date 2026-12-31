@@ -149,6 +149,55 @@ describe("SelectionAction", () => {
     expect(action()).toBeNull();
   });
 
+  // Chrome and WebKit end three clicks at the start of the next paragraph, line breaks and all.
+  describe("hands over no empty line at either end of the text (UI-802)", () => {
+    /** The first entry's words picked, and what the browser has as the text of them. */
+    async function offered(told: string) {
+      const { onQuote } = mount();
+      const alpha = textOf("first", "p") as Text;
+      select(alpha, 0, alpha, alpha.length);
+      const own = vi
+        .spyOn(window.getSelection() as Selection, "toString")
+        .mockReturnValue(told);
+      document.dispatchEvent(new Event("selectionchange"));
+      await settle();
+      own.mockRestore();
+      const button = action();
+      if (button !== null) fireEvent.click(button);
+      return onQuote.mock.lastCall?.[1];
+    }
+
+    it.each([
+      ["one after it", "Alpha beta.\n", "Alpha beta."],
+      ["two after it", "Alpha beta.\n\n", "Alpha beta."],
+      ["some before it", "\n\nAlpha beta.", "Alpha beta."],
+      ["lines of spaces alone", " \n\t\nAlpha.\n  \n", "Alpha."],
+      [
+        "but the first line's indent",
+        "\n    if (a) {\n      b();\n",
+        "    if (a) {\n      b();",
+      ],
+      [
+        "but the empty lines between",
+        "Alpha.\n\n\nBeta.\n\n",
+        "Alpha.\n\n\nBeta.",
+      ],
+      ["but a space picked after a word", "Alpha ", "Alpha "],
+      ["but nothing where there is none", "  Alpha.", "  Alpha."],
+    ])("%s", async (_, told, text) => {
+      expect(await offered(told)).toBe(text);
+    });
+
+    // Of code, one is a line to comment on.
+    it("and offers empty lines alone still, with no text", async () => {
+      expect(await offered("\n\n")).toBe("");
+    });
+
+    it("and nothing where there is no text at all", async () => {
+      expect(await offered("")).toBeUndefined();
+    });
+  });
+
   it("survives its own press collapsing the selection", async () => {
     const { onQuote } = mount();
     const zeta = textOf("second", "p");
@@ -1255,6 +1304,14 @@ describe("SelectionAction", () => {
       select(gamma, 2, after, 3);
       await settle();
       expect(comment()).toBeNull();
+    });
+
+    it("hands over no empty line at either end of what is read off the page (UI-802)", async () => {
+      const { seen, file, after } = mountFile();
+      const br = '<br style="display: inline">';
+      file.innerHTML = `<div>${br}${br}</div><pre style="white-space: pre">  code\n\n  more\n\n</pre>`;
+      select(file.firstChild as Node, 0, after, 3);
+      expect((await shown(seen)).text).toBe("  code\n\n  more");
     });
 
     // Its text is read off the page there, not the browser's own.
