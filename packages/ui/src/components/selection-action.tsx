@@ -552,6 +552,22 @@ function spansOf(ends: AbstractRange): { pieces: Range[]; whole: Range } {
   return { pieces: [first, last], whole };
 }
 
+/** Has `selection` be the paragraphs `press` asked for, if it did and has not been read yet. */
+function readPress(
+  press: Press | null,
+  selection: Selection,
+  regions: Map<Element, Region>,
+) {
+  if (press === null) return;
+  keepToParagraphs(
+    press,
+    selection,
+    () => endsOf(selection, regions),
+    (ends) => spansOf(ends).whole,
+    (node) => regionAround(regions, node)?.el ?? null,
+  );
+}
+
 type Shown = {
   text: string;
   range: Range;
@@ -899,14 +915,7 @@ function SelectionAction<T>({
       if (selection === null || selection.toString() === "") setShown(null);
       return;
     }
-    if (selection !== null && pressed.current !== null)
-      keepToParagraphs(
-        pressed.current,
-        selection,
-        () => endsOf(selection, regions),
-        (ends) => spansOf(ends).whole,
-        (node) => regionAround(regions, node)?.el ?? null,
-      );
+    if (selection !== null) readPress(pressed.current, selection, regions);
     const found = selection === null ? null : endsOf(selection, regions);
     if (selection === null || found === null) {
       if (!pressingOwn.current) setShown(null);
@@ -1029,6 +1038,10 @@ function SelectionAction<T>({
           dragging.current = true;
           letPass(event.pointerType === "mouse" && event.button === 0);
           const selection = view.getSelection();
+          // The one before may wait for its frame still, on a busy machine: this one would find what the browser
+          // picked by it, not what is made of that, and picking the same again seem to have changed nothing.
+          if (selection !== null && regions !== null)
+            readPress(pressed.current, selection, regions);
           pressed.current = pressOf(
             event,
             selection,

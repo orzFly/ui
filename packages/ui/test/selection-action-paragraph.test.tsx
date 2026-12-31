@@ -292,7 +292,15 @@ async function press(
     to = from,
     toY = y,
     shiftKey = false,
-  }: { detail?: number; to?: Element; toY?: number; shiftKey?: boolean } = {},
+    isRead = true,
+  }: {
+    detail?: number;
+    to?: Element;
+    toY?: number;
+    shiftKey?: boolean;
+    /** Not where the next press comes before the frame this one is read in, on a busy machine. */
+    isRead?: boolean;
+  } = {},
 ) {
   fireEvent.pointerDown(from, mouse(y, 0, shiftKey));
   fireEvent.mouseDown(from, mouse(y, detail, shiftKey));
@@ -304,7 +312,7 @@ async function press(
   fireEvent.pointerUp(to, mouse(toY, 0, shiftKey));
   fireEvent.mouseUp(to, mouse(toY, detail, shiftKey));
   fireEvent.click(to, mouse(toY, detail, shiftKey));
-  await settle();
+  if (isRead) await settle();
 }
 
 /** Three clicks on `id`'s words, the browser ending what it selects at `focus`, and what is let go of where. */
@@ -1473,6 +1481,125 @@ describe.each([
     );
     await triple("before", [el("after"), 0]);
     expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+  });
+});
+
+describe("A press that comes before the one before it was read (UI-800)", () => {
+  const picked = (): [Point, Point] => [[words("before"), 0], pastCode("code")];
+  /** Clicks up to the `last`, each as WebKit has it, over the code block, and none but the last one read. */
+  async function hurry(last: number, isRead = true) {
+    for (let detail = 3; detail <= last; detail++)
+      await press(el("before"), 70, picked(), {
+        detail,
+        isRead: isRead && detail === last,
+      });
+  }
+
+  it.each([4, 5, 6])(
+    "is the %ith click, and leaves the paragraph alone picked",
+    async (last) => {
+      show(PROSE);
+      await hurry(last);
+      expect(selection.ends()).toEqual([[words("before"), 0], end("before")]);
+      expect(texts.at(-1)).toBe("Before the code.");
+      expect(action()).toBeTruthy();
+    },
+  );
+
+  it("is a Shift click, and goes on by the paragraph from the one clicked", async () => {
+    show(PROSE);
+    await hurry(3, false);
+    // By the letter, as the selection was set by a script as the button went down.
+    await press(
+      el("after"),
+      310,
+      [
+        [words("before"), 0],
+        [words("after"), 5],
+      ],
+      {
+        shiftKey: true,
+      },
+    );
+    expect(selection.anchor).toEqual([words("before"), 0]);
+    expect(selection.focus).toEqual(end("after"));
+  });
+
+  it("is a Shift click on the same paragraph, and leaves that alone picked", async () => {
+    show(PROSE);
+    await hurry(3, false);
+    await press(
+      el("before"),
+      70,
+      [
+        [words("before"), 0],
+        [words("before"), 5],
+      ],
+      {
+        detail: 4,
+        shiftKey: true,
+      },
+    );
+    expect(selection.ends()).toEqual([[words("before"), 0], end("before")]);
+    expect(texts.at(-1)).toBe("Before the code.");
+  });
+
+  it("is dragged on, and ends with the paragraph it was let go of on", async () => {
+    show(PROSE);
+    await hurry(3, false);
+    await press(
+      el("before"),
+      70,
+      [
+        [words("before"), 0],
+        [el("last"), 0],
+      ],
+      {
+        detail: 4,
+        to: el("after"),
+        toY: 310,
+      },
+    );
+    expect(texts.at(-1)?.split(/\n+/)).toEqual([
+      "Before the code.",
+      "let a = 1;",
+      "let b = 2;",
+      "After the code.",
+    ]);
+  });
+
+  it("finds the paragraph alone picked as it goes down, to drag it away by", async () => {
+    show(PROSE);
+    await hurry(3, false);
+    fireEvent.pointerDown(el("before"), mouse(70, 0));
+    expect(selection.ends()).toEqual([[words("before"), 0], end("before")]);
+    fireEvent.mouseDown(el("before"), mouse(70, 4));
+    fireEvent.dragStart(el("before"));
+    await settle();
+    expect(texts.at(-1)).toBe("Before the code.");
+  });
+
+  it("picks what it picks itself, elsewhere", async () => {
+    show(PROSE);
+    await hurry(3, false);
+    await press(
+      el("last"),
+      350,
+      [
+        [words("last"), 0],
+        [words("last"), 4],
+      ],
+      {
+        detail: 2,
+      },
+    );
+    expect(texts.at(-1)).toBe("Last");
+    await hurry(3, false);
+    await press(el("last"), 350, [
+      [words("last"), 2],
+      [words("last"), 2],
+    ]);
+    expect(action()).toBeNull();
   });
 });
 
