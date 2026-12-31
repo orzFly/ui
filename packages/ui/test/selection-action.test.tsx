@@ -311,6 +311,115 @@ describe("SelectionAction", () => {
     ).toBeTruthy();
   });
 
+  // An iPhone tells of a handle's drag with one `pointerdown`, and iOS 27.3 of its end with nothing at all.
+  describe("reads what a finger picks once it holds still, as it may not tell that it let go (UI-801)", () => {
+    const FINGER = { pointerType: "touch", button: 0 };
+    const words = () => screen.getByTestId("first");
+    /** Longer than the words picked have to hold still. */
+    const rest = () =>
+      act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 330));
+      });
+    /** The first word picked and offered, and the finger down on its handle. */
+    async function held() {
+      const { onQuote } = mount();
+      const alpha = textOf("first", "p") as Text;
+      select(alpha, 0, alpha, 5);
+      const button = await screen.findByRole("button", { name: "Quote reply" });
+      fireEvent.pointerDown(words(), FINGER);
+      return { alpha, button, onQuote };
+    }
+
+    it("the words a handle was dragged to, with no end told", async () => {
+      const { alpha, onQuote } = await held();
+      for (const to of [7, 8, 10]) select(alpha, 0, alpha, to);
+      await rest();
+      fireEvent.click(action() as Element);
+      expect(onQuote).toHaveBeenCalledWith("first", "Alpha beta");
+    });
+
+    it("not while they still change, and the action of those before stays up", async () => {
+      const { alpha, button, onQuote } = await held();
+      for (const to of [7, 8, 9, 10]) {
+        select(alpha, 0, alpha, to);
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 90));
+        });
+        expect(action()).toBe(button);
+      }
+      fireEvent.click(button);
+      expect(onQuote).toHaveBeenCalledWith("first", "Alpha");
+    });
+
+    it("the word of a long press, with the finger still down", async () => {
+      mount();
+      fireEvent.pointerDown(words(), FINGER);
+      const alpha = textOf("first", "p");
+      select(alpha, 0, alpha, 5);
+      await settle();
+      expect(action()).toBeNull();
+      await rest();
+      expect(action()).not.toBeNull();
+    });
+
+    it.each(["pointerUp", "pointerCancel"] as const)(
+      "at once where its end is told (%s)",
+      async (end) => {
+        const { alpha, button, onQuote } = await held();
+        select(alpha, 0, alpha, 10);
+        fireEvent[end](words(), FINGER);
+        await settle();
+        fireEvent.click(button);
+        expect(onQuote).toHaveBeenCalledWith("first", "Alpha beta");
+      },
+    );
+
+    it.each(["mouse", "pen"])(
+      "but a %s's only once it is up, however long it holds still",
+      async (pointerType) => {
+        mount();
+        // A finger's before it, never told of again, is no reason to.
+        fireEvent.pointerDown(words(), FINGER);
+        const alpha = textOf("first", "p");
+        select(alpha, 0, alpha, 5);
+        fireEvent.pointerDown(words(), { pointerType, button: 0 });
+        select(alpha, 0, alpha, 10);
+        await rest();
+        expect(action()).toBeNull();
+        fireEvent.pointerUp(words(), { pointerType, button: 0 });
+        await settle();
+        expect(action()).not.toBeNull();
+      },
+    );
+
+    it("at once for a press on the action, which acts on them though it collapses them", async () => {
+      const { alpha, button, onQuote } = await held();
+      select(alpha, 0, alpha, 10);
+      fireEvent.pointerDown(button, FINGER);
+      window.getSelection()?.removeAllRanges();
+      await settle();
+      fireEvent.pointerUp(button, FINGER);
+      await settle();
+      fireEvent.click(action() as Element);
+      expect(onQuote).toHaveBeenCalledWith("first", "Alpha beta");
+    });
+
+    it("and takes the action away with the tap that lets go of them", async () => {
+      await held();
+      window.getSelection()?.removeAllRanges();
+      await settle();
+      expect(action()).toBeNull();
+    });
+
+    it("words that change under a selection that stays", async () => {
+      const { alpha, onQuote } = await held();
+      alpha.replaceData(1, 3, "LPH");
+      await rest();
+      fireEvent.click(action() as Element);
+      expect(onQuote).toHaveBeenCalledWith("first", "ALPHa");
+    });
+  });
+
   // Three clicks held and dragged on came to the action of the second, at the end of the page, and WebKit and
   // Chrome selected all up to there.
   describe("lets a mouse that selects through to the words under it (UI-787)", () => {

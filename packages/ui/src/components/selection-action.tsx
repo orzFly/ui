@@ -52,6 +52,13 @@ const OWN = "data-selection-action";
 const PRESS_MS = 300;
 
 /**
+ * How long a selection holds still before it is read with a finger down, which may be no longer. An iPhone tells
+ * of a selection's handle being dragged with one `pointerdown`, and iOS 27.3 of its being let go with nothing at
+ * all: the `touchend` comes with the next tap (UI-801).
+ */
+const REST_MS = 250;
+
+/**
  * The gap between the selection's last line and the action under it, or its
  * first line and the action over it, which the point stands in.
  */
@@ -851,7 +858,8 @@ function place(
  * A selection scrolled under a bar, or out of a box it scrolls in, takes it out of sight. On
  * touch, where the platform's own bubble floats against the selection, it stands in the middle of
  * the window's foot, over a keyboard and the home indicator, with no point. The toasts keep off
- * it. It stays away while a drag is still selecting, and when the selection runs out of its region
+ * it. It stays away while a drag is still selecting, under a finger until the words picked hold still for a
+ * moment, as an iPhone may not tell that a handle was let go, and when the selection runs out of its region
  * (unless the region clamps it) or across two. A press on it keeps the selection it would
  * collapse, so the action still has it. Three clicks are the paragraph clicked, all of it and no
  * more: where the browser stops at a picture of a person in it, or a link's own button, as Chrome and
@@ -893,7 +901,8 @@ function SelectionAction<T>({
   const [shown, setShown] = React.useState<Shown | null>(null);
   const shownRef = React.useRef(shown);
   shownRef.current = shown;
-  const dragging = React.useRef(false);
+  /** What is down beside the action and may be selecting: a finger, or for all the page is told, one that was. */
+  const dragging = React.useRef<"finger" | "other" | null>(null);
   const pressingOwn = React.useRef(false);
   /** Whether a mouse is down that went down beside the action, and may be selecting. */
   const isPassed = React.useRef(false);
@@ -903,84 +912,88 @@ function SelectionAction<T>({
   /** Reads the selection again before the next frame, or measures the one read already. */
   const again = React.useRef<(read?: boolean) => void>(() => {});
 
-  const decide = React.useCallback(() => {
-    if (!regions) return;
-    const owner = ownerOf();
-    const view = owner.defaultView ?? window;
-    const selection = view.getSelection();
-    // Mid-drag the action would sit under the words still being selected;
-    // the release reads the selection again. A press that lets go of one
-    // takes its action along.
-    if (dragging.current) {
-      if (selection === null || selection.toString() === "") setShown(null);
-      return;
-    }
-    if (selection !== null) readPress(pressed.current, selection, regions);
-    const found = selection === null ? null : endsOf(selection, regions);
-    if (selection === null || found === null) {
-      if (!pressingOwn.current) setShown(null);
-      return;
-    }
-    const { ends, isTurned } = found;
-    const taken = take(regions, ends);
-    if (taken === null) {
-      setShown(null);
-      return;
-    }
-    const { el, region, start, clamped } = taken;
-    // Of a note above it a line of code may be the end with nothing of the line picked, as Chrome leaves three
-    // clicks. A range to there would have every note under this one, so it ends with the last letter picked.
-    const last = isTurned && !clamped.end ? seenIn(el, start, taken.end) : null;
-    const end = edgeOf(last, "end") ?? taken.end;
-    const moved =
-      start.node !== ends.startContainer ||
-      start.offset !== ends.startOffset ||
-      end.node !== ends.endContainer ||
-      end.offset !== ends.endOffset;
-    const fine =
-      typeof view.matchMedia !== "function" ||
-      view.matchMedia(POINTER_FINE).matches;
-    const { pieces, whole } = spansOf(
-      moved
-        ? {
-            startContainer: start.node,
-            startOffset: start.offset,
-            endContainer: end.node,
-            endOffset: end.offset,
-            collapsed: false,
-          }
-        : ends,
-    );
-    const text =
-      moved || !hasOwnText(selection, found, whole)
-        ? textOf(el, start, end)
-        : selection.toString();
-    // A picture alone, or what cannot be selected.
-    if (text === "") {
-      setShown(null);
-      return;
-    }
-    const measured = {
-      pieces,
-      first: fine ? seenIn(el, start, end, true) : null,
-      last: fine ? seenIn(el, start, end) : null,
-    };
-    setShown({
-      text,
-      range: whole,
-      start,
-      end,
-      clamped,
-      value: region.value(),
-      region: el,
-      measured,
-      clippers: clippersAround(
-        placeOf(measured.first) ?? start.node,
-        placeOf(measured.last) ?? end.node,
-      ),
-      at: fine ? placesOf(measured, el) : null,
-    });
-  }, [regions, ownerOf]);
+  const decide = React.useCallback(
+    (isAtRest = false) => {
+      if (!regions) return;
+      const owner = ownerOf();
+      const view = owner.defaultView ?? window;
+      const selection = view.getSelection();
+      // Mid-drag the action would sit under the words still being selected;
+      // the release reads the selection again, or its holding still under a
+      // finger. A press that lets go of one takes its action along.
+      if (dragging.current !== null && !isAtRest) {
+        if (selection === null || selection.toString() === "") setShown(null);
+        return;
+      }
+      if (selection !== null) readPress(pressed.current, selection, regions);
+      const found = selection === null ? null : endsOf(selection, regions);
+      if (selection === null || found === null) {
+        if (!pressingOwn.current) setShown(null);
+        return;
+      }
+      const { ends, isTurned } = found;
+      const taken = take(regions, ends);
+      if (taken === null) {
+        setShown(null);
+        return;
+      }
+      const { el, region, start, clamped } = taken;
+      // Of a note above it a line of code may be the end with nothing of the line picked, as Chrome leaves three
+      // clicks. A range to there would have every note under this one, so it ends with the last letter picked.
+      const last =
+        isTurned && !clamped.end ? seenIn(el, start, taken.end) : null;
+      const end = edgeOf(last, "end") ?? taken.end;
+      const moved =
+        start.node !== ends.startContainer ||
+        start.offset !== ends.startOffset ||
+        end.node !== ends.endContainer ||
+        end.offset !== ends.endOffset;
+      const fine =
+        typeof view.matchMedia !== "function" ||
+        view.matchMedia(POINTER_FINE).matches;
+      const { pieces, whole } = spansOf(
+        moved
+          ? {
+              startContainer: start.node,
+              startOffset: start.offset,
+              endContainer: end.node,
+              endOffset: end.offset,
+              collapsed: false,
+            }
+          : ends,
+      );
+      const text =
+        moved || !hasOwnText(selection, found, whole)
+          ? textOf(el, start, end)
+          : selection.toString();
+      // A picture alone, or what cannot be selected.
+      if (text === "") {
+        setShown(null);
+        return;
+      }
+      const measured = {
+        pieces,
+        first: fine ? seenIn(el, start, end, true) : null,
+        last: fine ? seenIn(el, start, end) : null,
+      };
+      setShown({
+        text,
+        range: whole,
+        start,
+        end,
+        clamped,
+        value: region.value(),
+        region: el,
+        measured,
+        clippers: clippersAround(
+          placeOf(measured.first) ?? start.node,
+          placeOf(measured.last) ?? end.node,
+        ),
+        at: fine ? placesOf(measured, el) : null,
+      });
+    },
+    [regions, ownerOf],
+  );
 
   // Every way a selection changes: the keyboard, a drag released anywhere,
   // a touch's long press.
@@ -992,6 +1005,15 @@ function SelectionAction<T>({
     let frame: number | null = null;
     let reading = false;
     let pressTimer: number | null = null;
+    let restTimer: number | null = null;
+    /** Reads the selection a while from now, if a finger is what is down then. */
+    const awaitRest = () => {
+      if (restTimer !== null) view.clearTimeout(restTimer);
+      restTimer = view.setTimeout(() => {
+        restTimer = null;
+        if (dragging.current === "finger") decide(true);
+      }, REST_MS);
+    };
     const schedule = (read = true) => {
       if (read) reading = true;
       if (frame !== null) return;
@@ -1000,6 +1022,8 @@ function SelectionAction<T>({
         if (reading) {
           reading = false;
           decide();
+          // Words of the page that change while the selection stays, as a comment being written does.
+          if (dragging.current === "finger" && restTimer === null) awaitRest();
         } else {
           setShown((was) =>
             was?.at ? { ...was, at: placesOf(was.measured, was.region) } : was,
@@ -1028,14 +1052,21 @@ function SelectionAction<T>({
       endPress();
       schedule();
     };
-    owner.addEventListener("selectionchange", () => schedule(), { signal });
+    owner.addEventListener(
+      "selectionchange",
+      () => {
+        schedule();
+        if (dragging.current === "finger") awaitRest();
+      },
+      { signal },
+    );
     owner.addEventListener(
       "pointerdown",
       (event) => {
         const own =
           isElement(event.target) && event.target.closest(`[${OWN}]`) !== null;
         if (!own) {
-          dragging.current = true;
+          dragging.current = event.pointerType === "touch" ? "finger" : "other";
           letPass(event.pointerType === "mouse" && event.button === 0);
           const selection = view.getSelection();
           // The one before may wait for its frame still, on a busy machine: this one would find what the browser
@@ -1053,6 +1084,11 @@ function SelectionAction<T>({
           return;
         }
         pressingOwn.current = true;
+        // The finger has let go of the words by now, told or not, and they may not have been read yet.
+        if (dragging.current === "finger") {
+          dragging.current = null;
+          decide();
+        }
         // A press that slides off the action fires neither a click nor a
         // pointercancel, and must not leave a dead action on screen.
         pressTimer = view.setTimeout(releaseOwn, PRESS_MS);
@@ -1062,7 +1098,7 @@ function SelectionAction<T>({
     owner.addEventListener(
       "pointerup",
       () => {
-        dragging.current = false;
+        dragging.current = null;
         letPass(false);
         schedule();
       },
@@ -1078,7 +1114,7 @@ function SelectionAction<T>({
       { capture: true, signal },
     );
     const stop = () => {
-      dragging.current = false;
+      dragging.current = null;
       letPass(false);
       releaseOwn();
     };
@@ -1108,6 +1144,7 @@ function SelectionAction<T>({
     return () => {
       controller.abort();
       if (frame !== null) view.cancelAnimationFrame(frame);
+      if (restTimer !== null) view.clearTimeout(restTimer);
       endPress();
       letPass(false);
       again.current = () => {};
