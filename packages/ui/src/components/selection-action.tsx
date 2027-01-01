@@ -889,7 +889,8 @@ function place(
  * the window's foot, over a keyboard and the home indicator, with no point. The toasts keep off
  * it. It stays away while a drag is still selecting, under a finger until the words picked hold still for a
  * moment, as an iPhone may not tell that a handle was let go, and when the selection runs out of its region
- * (unless the region clamps it) or across two. A press on it keeps the selection it would
+ * (unless the region clamps it) or across two. That of the words before stays up meanwhile, and the drag goes
+ * through it to those under it. A press on it keeps the selection it would
  * collapse, so the action still has it. Three clicks are the paragraph clicked, all of it and no
  * more: where the browser stops at a picture of a person in it, or a link's own button, as Chrome and
  * WebKit do, or goes on into what comes after it, a row's icon, or in WebKit a code block or a name in a
@@ -933,7 +934,7 @@ function SelectionAction<T>({
   /** What is down beside the action and may be selecting: a finger, or for all the page is told, one that was. */
   const dragging = React.useRef<"finger" | "other" | null>(null);
   const pressingOwn = React.useRef(false);
-  /** Whether a mouse is down that went down beside the action, and may be selecting. */
+  /** Whether the action lets what is down through to the words: a mouse, or a finger until they hold still. */
   const isPassed = React.useRef(false);
   /** The mouse's last press, but on the action itself. */
   const pressed = React.useRef<Press | null>(null);
@@ -1035,12 +1036,14 @@ function SelectionAction<T>({
     let reading = false;
     let pressTimer: number | null = null;
     let restTimer: number | null = null;
-    /** Reads the selection a while from now, if a finger is what is down then. */
+    /** Reads the selection a while from now, if a finger is what is down then, and has the action be pressed again. */
     const awaitRest = () => {
       if (restTimer !== null) view.clearTimeout(restTimer);
       restTimer = view.setTimeout(() => {
         restTimer = null;
-        if (dragging.current === "finger") decide(true);
+        if (dragging.current !== "finger") return;
+        letPass(false);
+        decide(true);
       }, REST_MS);
     };
     const schedule = (read = true) => {
@@ -1061,12 +1064,24 @@ function SelectionAction<T>({
       });
     };
     again.current = schedule;
-    // The action of the words before stays up while more are selected, over the lines a mouse goes on to. The
-    // drag goes to those, not to the action, which is at the end of the page: all of it would be selected.
+    // The action of the words before stays up while more are selected, over the lines a mouse or a selection's
+    // handle goes on to. The drag goes to those, not to the action, which is at the end of the page: all of it
+    // would be selected.
     const letPass = (isPassing: boolean) => {
       isPassed.current = isPassing;
       const el = floating.current;
       if (el !== null) el.style.pointerEvents = isPassing ? "none" : "";
+    };
+    const isOwn = (target: EventTarget | null) =>
+      isElement(target) && target.closest(`[${OWN}]`) !== null;
+    /**
+     * Whether a press is on the action while a finger is let through it. That one has let go by now, told or not,
+     * and the new one means what it sees, not the link under it (UI-804).
+     */
+    const isOnPassed = (event: PointerEvent) => {
+      if (!isPassed.current || dragging.current !== "finger") return false;
+      letPass(false);
+      return isOwn(owner.elementFromPoint(event.clientX, event.clientY));
     };
     const endPress = () => {
       pressingOwn.current = false;
@@ -1085,18 +1100,23 @@ function SelectionAction<T>({
       "selectionchange",
       () => {
         schedule();
-        if (dragging.current === "finger") awaitRest();
+        if (dragging.current !== "finger") return;
+        letPass(true);
+        awaitRest();
       },
       { signal },
     );
     owner.addEventListener(
       "pointerdown",
       (event) => {
-        const own =
-          isElement(event.target) && event.target.closest(`[${OWN}]`) !== null;
-        if (!own) {
-          dragging.current = event.pointerType === "touch" ? "finger" : "other";
-          letPass(event.pointerType === "mouse" && event.button === 0);
+        const isPassedOwn = isOnPassed(event);
+        if (!isPassedOwn && !isOwn(event.target)) {
+          const isFinger = event.pointerType === "touch";
+          dragging.current = isFinger ? "finger" : "other";
+          letPass(
+            isFinger || (event.pointerType === "mouse" && event.button === 0),
+          );
+          if (isFinger) awaitRest();
           const selection = view.getSelection();
           // The one before may wait for its frame still, on a busy machine: this one would find what the browser
           // picked by it, not what is made of that, and picking the same again seem to have changed nothing.
@@ -1112,6 +1132,8 @@ function SelectionAction<T>({
           );
           return;
         }
+        // What lies under the action is not what was pressed. The click finds the action by itself.
+        if (isPassedOwn) event.stopPropagation();
         pressingOwn.current = true;
         // The finger has let go of the words by now, told or not, and they may not have been read yet.
         if (dragging.current === "finger") {

@@ -511,13 +511,13 @@ describe("SelectionAction", () => {
       expect(passes(bar ?? null)).toBe("");
     });
 
-    it("not from a press on itself, nor for a finger or another button", async () => {
+    it("not from a press on itself, nor for a pen or another button", async () => {
       const bar = await shown();
       fireEvent.pointerDown(action() as Element, LEFT);
       expect(passes(bar)).toBe("");
       fireEvent.pointerUp(words(), LEFT);
       for (const other of [
-        { ...LEFT, pointerType: "touch" },
+        { ...LEFT, pointerType: "pen" },
         { ...LEFT, button: 2 },
       ]) {
         fireEvent.pointerDown(words(), other);
@@ -544,6 +544,142 @@ describe("SelectionAction", () => {
         await screen.findByRole("button", { name: "Quote reply" }),
       );
       await waitFor(() => expect(action()).toBeNull());
+    });
+  });
+
+  // A handle dragged down to the action, at the foot of a phone's window, had all up to the page's end picked.
+  describe("lets a finger that selects through to the words under it (UI-804)", () => {
+    const FINGER = {
+      pointerType: "touch",
+      button: 0,
+      clientX: 40,
+      clientY: 60,
+    };
+    const words = () => screen.getByTestId("first");
+    const passes = () =>
+      action()?.closest<HTMLElement>("[data-selection-action]")?.style
+        .pointerEvents;
+    const wait = (ms: number) =>
+      act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, ms));
+      });
+    /** Longer than the words picked have to hold still. */
+    const REST = 330;
+    async function shown() {
+      const { onQuote } = mount();
+      const alpha = textOf("first", "p");
+      select(alpha, 0, alpha, 5);
+      await screen.findByRole("button", { name: "Quote reply" });
+      return { alpha, onQuote };
+    }
+    /** What is drawn at the finger's place, as the action lets it through or not. */
+    function under(target: Element, over: Element | null = null) {
+      const at = vi.fn(() => over ?? (passes() === "none" ? target : action()));
+      vi.spyOn(document, "elementFromPoint").mockImplementation(at);
+      return at;
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it("from its coming down on a handle until the words hold still, and again as they change", async () => {
+      const { alpha } = await shown();
+      expect(passes()).toBe("");
+      fireEvent.pointerDown(words(), FINGER);
+      expect(passes()).toBe("none");
+      for (const to of [7, 8, 9]) {
+        select(alpha, 0, alpha, to);
+        await wait(90);
+        expect(passes()).toBe("none");
+      }
+      await wait(REST);
+      expect(passes()).toBe("");
+      // iOS 27.3 tells no end, and this may be one that only held still.
+      select(alpha, 0, alpha, 10);
+      await settle();
+      expect(passes()).toBe("none");
+      await wait(REST);
+      expect(passes()).toBe("");
+    });
+
+    it.each(["pointerUp", "pointerCancel"] as const)(
+      "no longer than it is down where that is told (%s)",
+      async (end) => {
+        const { alpha } = await shown();
+        fireEvent.pointerDown(words(), FINGER);
+        select(alpha, 0, alpha, 10);
+        await settle();
+        fireEvent[end](words(), FINGER);
+        expect(passes()).toBe("");
+        // What Safari tells of the selection after that is no finger's.
+        select(alpha, 0, alpha, 11);
+        await settle();
+        expect(passes()).toBe("");
+      },
+    );
+
+    it("but the word of a long press brings it up to be pressed at once", async () => {
+      mount();
+      fireEvent.pointerDown(words(), FINGER);
+      await wait(REST);
+      const alpha = textOf("first", "p");
+      select(alpha, 0, alpha, 5);
+      await wait(REST);
+      expect(action()).not.toBeNull();
+      expect(passes()).toBe("");
+    });
+
+    it("but not a new press on it, which is the action's and not the link's under it", async () => {
+      const { alpha, onQuote } = await shown();
+      const link = words().querySelector("header") as Element;
+      const pressed = vi.fn();
+      link.addEventListener("pointerdown", pressed);
+      fireEvent.pointerDown(words(), FINGER);
+      select(alpha, 0, alpha, 10);
+      await settle();
+      under(link);
+      // Let go of with nothing told, and down again on the action before it takes one.
+      fireEvent.pointerDown(link, FINGER);
+      expect(passes()).toBe("");
+      expect(pressed).not.toHaveBeenCalled();
+      window.getSelection()?.removeAllRanges();
+      await settle();
+      fireEvent.pointerUp(link, FINGER);
+      await settle();
+      fireEvent.click(action() as Element);
+      expect(onQuote).toHaveBeenCalledWith("first", "Alpha beta");
+    });
+
+    it("nor one on what lies over it, a toast, or beside it", async () => {
+      const { alpha } = await shown();
+      const toast = document.body.appendChild(document.createElement("p"));
+      const pressed = vi.fn();
+      toast.addEventListener("pointerdown", pressed);
+      for (const over of [toast, words()]) {
+        fireEvent.pointerDown(words(), FINGER);
+        select(alpha, 0, alpha, over === toast ? 10 : 7);
+        await settle();
+        under(words(), over);
+        fireEvent.pointerDown(over, FINGER);
+        // Its own, and it may be the next that selects.
+        expect(passes()).toBe("none");
+        fireEvent.pointerUp(over, FINGER);
+        expect(passes()).toBe("");
+      }
+      expect(pressed).toHaveBeenCalledTimes(1);
+      toast.remove();
+    });
+
+    it("asks what is under a press only while it lets one through", async () => {
+      const { alpha } = await shown();
+      const at = under(words());
+      fireEvent.pointerDown(words(), FINGER);
+      select(alpha, 0, alpha, 10);
+      await wait(REST);
+      fireEvent.pointerDown(words(), FINGER);
+      fireEvent.pointerUp(words(), FINGER);
+      fireEvent.pointerDown(words(), { ...FINGER, pointerType: "mouse" });
+      fireEvent.pointerDown(words(), { ...FINGER, pointerType: "mouse" });
+      expect(at).not.toHaveBeenCalled();
+      fireEvent.pointerUp(words(), { ...FINGER, pointerType: "mouse" });
     });
   });
 
