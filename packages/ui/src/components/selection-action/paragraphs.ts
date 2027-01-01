@@ -174,7 +174,7 @@ function breakIn(
   if (!isInLine(style.display))
     return isBoxInLine(drawnIn(node)) && !hasWords(node) ? null : beside;
   if (PICTURES.has(node.localName)) return null;
-  isIn = isSelectableIn(style, isIn);
+  isIn = isSelectableIn(node, style, isIn);
   const kids = kidsOf(node);
   for (const kid of isEnd ? kids : kids.reverse()) {
     const stop = breakIn(kid, isEnd, isInside, isIn);

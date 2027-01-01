@@ -332,7 +332,7 @@ function textOf(
       if (UNREAD.has(node.localName)) return pass(node);
       const style = getComputedStyle(node);
       if (style.display === "none") return pass(node);
-      isIn = isSelectableIn(style, isIn);
+      isIn = isSelectableIn(node, style, isIn);
       keep = /^(pre|break-spaces)/.test(style.whiteSpace);
       if (node.localName === "br") {
         if (inside && isIn) write("\n", true);

@@ -1,4 +1,4 @@
-import { isElement, isShadowRoot } from "../../lib/other-window.ts";
+import { documentOf, isElement, isShadowRoot } from "../../lib/other-window.ts";
 import { isFirefox } from "../../lib/platform.ts";
 
 /** One end of a selection: a boundary point, as a `Range`'s start or end is. */
@@ -25,36 +25,67 @@ export const PICTURES: ReadonlySet<string> = new Set([
   "embed",
 ]);
 
-/** What `style` says of whether it can be selected. Safari knows the prefixed name alone. */
-const ruleOf = (style: CSSStyleDeclaration): string | undefined =>
-  style.userSelect ?? style.webkitUserSelect;
+/** The element `node` stands in as the page draws it, which it has what is handed down from. */
+function aroundOf(node: Node): Element | null {
+  let at = drawnIn(node);
+  while (at !== null && !isElement(at)) at = drawnIn(at);
+  return at;
+}
 
 /**
- * Whether `rule` has words selected whatever is round them. `auto` is handed down as what is round it says, but in
- * Firefox, which leaves it to be looked up: elsewhere one found in what cannot be selected was written there.
+ * What the page says of whether the words in `el`, of this style, can be selected, `auto` where that is left open.
+ *
+ * Safari knew the prefixed name alone until iOS 27.3, and hands that one down. Since then it has both, as two
+ * properties: `user-select` goes first and is handed to nobody, and where it is not written the prefixed one goes, but
+ * only where that is written. One that is not what is round `el` has was written there; one that is may have been
+ * too, which nothing tells (UI-805).
  */
-const isOwnRule = (rule: string | undefined): boolean =>
-  /^(text|all|contain)$/.test(rule ?? "") || (rule === "auto" && !isFirefox());
+function ruleOf(el: Element, style: CSSStyleDeclaration): string | undefined {
+  const { userSelect: rule, webkitUserSelect: prefixed } = style;
+  if (rule !== "auto" || !prefixed || prefixed === "auto")
+    return rule ?? prefixed;
+  const around = aroundOf(el);
+  return around !== null &&
+    getComputedStyle(around).webkitUserSelect === prefixed
+    ? "auto"
+    : prefixed;
+}
 
 /**
- * Whether a reader can select the words straight in an element of this style, `isIn` telling it of the element round
+ * Whether `auto` in what cannot be selected was written there. Chrome hands what is round it down, so it was; Firefox
+ * leaves it to be looked up, as does Safari once it has the two names as two properties.
+ */
+function isAutoWritten(el: Element): boolean {
+  if (isFirefox()) return false;
+  const { style } = documentOf(el).createElement("i");
+  style.webkitUserSelect = "none";
+  return style.userSelect === "none";
+}
+
+/** Whether `rule`, `el`'s, has words selected whatever is round them. */
+const isOwnRule = (el: Element, rule: string | undefined): boolean =>
+  /^(text|all|contain)$/.test(rule ?? "") ||
+  (rule === "auto" && isAutoWritten(el));
+
+/**
+ * Whether a reader can select the words straight in `el`, of this style, `isIn` telling it of the element round
  * it. One that cannot be selected may hold what can: a link to press with a person's name in it to copy (UI-799).
  */
 export function isSelectableIn(
+  el: Element,
   style: CSSStyleDeclaration,
   isIn: boolean,
 ): boolean {
-  const rule = ruleOf(style);
-  return rule !== "none" && (isIn || isOwnRule(rule));
+  const rule = ruleOf(el, style);
+  return rule !== "none" && (isIn || isOwnRule(el, rule));
 }
 
 /** Whether a reader can select the words straight in what is round `node`. */
 export function isInSelectable(node: Node): boolean {
-  for (let at = drawnIn(node); at !== null; at = drawnIn(at)) {
-    if (!isElement(at)) continue;
-    const rule = ruleOf(getComputedStyle(at));
+  for (let at = aroundOf(node); at !== null; at = aroundOf(at)) {
+    const rule = ruleOf(at, getComputedStyle(at));
     if (rule === "none") return false;
-    if (isOwnRule(rule)) return true;
+    if (isOwnRule(at, rule)) return true;
   }
   return true;
 }
@@ -277,7 +308,7 @@ export function seenIn(
       if (UNREAD.has(node.localName)) return pass(node);
       const style = getComputedStyle(node);
       if (style.display === "none" || isSpokenOnly(style)) return pass(node);
-      isIn = isSelectableIn(style, isIn);
+      isIn = isSelectableIn(node, style, isIn);
       if (PICTURES.has(node.localName)) {
         if (!isIn) return pass(node);
         if (!holding.has(node)) return boxOf(node) === undefined ? null : node;
