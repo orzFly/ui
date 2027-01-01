@@ -865,7 +865,7 @@ describe("auto-hiding header", () => {
     y = next;
     window.dispatchEvent(new Event("scroll"));
   };
-  const touch = (type: "touchstart" | "touchend") =>
+  const touch = (type: "touchstart" | "touchmove" | "touchend") =>
     window.dispatchEvent(new Event(type));
 
   it("slides away with the reader's scroll and back as they turn round", () => {
@@ -925,6 +925,91 @@ describe("auto-hiding header", () => {
     touch("touchend");
     vi.advanceTimersByTime(200);
     expect(hidden()).toBe("");
+  });
+
+  // A selection's handle dragged to the window's edge scrolls the page. iOS 27.3 tells nothing of its being let go.
+  describe("under a finger that selects (UI-803)", () => {
+    const pick = () => document.dispatchEvent(new Event("selectionchange"));
+    /** A handle dragged down, the page a little way after it, every `every` ms. */
+    function drag(by: number, every = 30) {
+      touch("touchstart");
+      for (let i = 1; i <= 5; i++) {
+        vi.advanceTimersByTime(every);
+        pick();
+        scrollTo(2000 + (by / 5) * i);
+      }
+    }
+
+    it.each([
+      [30, ""],
+      [60, `${HEADER}px`],
+    ])(
+      "settles once page and words hold still, with no end told (%i px out)",
+      (by, settled) => {
+        mount();
+        drag(by);
+        expect(hidden()).toBe(`${by}px`);
+        vi.advanceTimersByTime(300);
+        expect(hidden()).toBe(settled);
+        expect(root.hasAttribute("data-header-settling")).toBe(true);
+      },
+    );
+
+    it("not between two steps of a slow drag, and sooner where its end is told", () => {
+      mount();
+      drag(30, 200);
+      expect(hidden()).toBe("30px");
+      // The words go on, the page for now does not.
+      for (let i = 0; i < 4; i++) {
+        vi.advanceTimersByTime(200);
+        pick();
+        expect(hidden()).toBe("30px");
+      }
+      touch("touchend");
+      vi.advanceTimersByTime(130);
+      expect(hidden()).toBe("");
+    });
+
+    it("but never under one that scrolls, though the selection has changed", () => {
+      mount();
+      drag(60);
+      // It held the words, and now moves the page.
+      touch("touchmove");
+      vi.advanceTimersByTime(400);
+      expect(hidden()).toBe("60px");
+      touch("touchmove");
+      scrollTo(2050);
+      vi.advanceTimersByTime(1000);
+      expect(hidden()).toBe("50px");
+      touch("touchend");
+      vi.advanceTimersByTime(200);
+      expect(hidden()).toBe(`${HEADER}px`);
+    });
+
+    it("nor under the next, as whose coming down the last one's end is told", () => {
+      mount();
+      drag(30);
+      vi.advanceTimersByTime(300);
+      touch("touchstart");
+      touch("touchend");
+      for (let i = 1; i <= 3; i++) {
+        vi.advanceTimersByTime(30);
+        touch("touchmove");
+        scrollTo(2030 + 20 * i);
+      }
+      vi.advanceTimersByTime(1000);
+      expect(hidden()).toBe("60px");
+    });
+
+    it("and words that change with no finger down put nothing off", () => {
+      mount();
+      window.dispatchEvent(new Event("wheel"));
+      scrollTo(2030);
+      vi.advanceTimersByTime(100);
+      pick();
+      vi.advanceTimersByTime(30);
+      expect(hidden()).toBe("");
+    });
   });
 
   it("cannot stay hidden over the top of the page", () => {

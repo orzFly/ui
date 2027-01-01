@@ -171,6 +171,15 @@ const READER_INPUT = ["touchstart", "wheel", "keydown", "pointerdown"];
 /** The settling transition's length in tailwind.css, plus a frame. */
 const SETTLE_MS = 170;
 
+/** How long the page has to have stood still for the header to settle. */
+const STILL_MS = 120;
+
+/**
+ * The same with a finger down on a selection's handle, or down for all the page is told: dragged to the window's
+ * edge it scrolls the page, and iOS 27.3 tells nothing of its being let go until the next tap (UI-803).
+ */
+const HANDLE_STILL_MS = 250;
+
 /** How long after the reader's last input a scroll still counts as theirs. */
 const READER_WINDOW_MS = 600;
 
@@ -211,7 +220,9 @@ export function scrollPageBy(top: number, view: Window = window): void {
  * window the touch opened.
  *
  * Once scrolling stops the header settles fully in or fully out, as Safari's
- * does; a header left half-cut reads as broken.
+ * does; a header left half-cut reads as broken. Under a finger that scrolls it
+ * waits for that to lift, and under one that drags a selection's handle only for
+ * the page and the words to hold still.
  *
  * While what has the focus in it shows a focus ring or a caret, a search box
  * the reader types in, the header stays, and comes back for one that takes
@@ -239,14 +250,20 @@ export function useAutoHideHeader(
     let hidden = 0;
     let lastY = window.scrollY;
     let readerUntil = Number.NEGATIVE_INFINITY;
-    let touching = false;
+    /** What a finger on the page is at. One on a selection's handle selects, and sends no `touchmove`. */
+    let finger: "none" | "down" | "selecting" = "none";
     let settle: number | undefined;
     let settled: number | undefined;
-    // Never while a finger is down: a drag that pauses is not a drag that
-    // ended, and snapping under it would yank the header out of its hand.
+    // Never while a finger that scrolls is down: a drag that pauses is not a
+    // drag that ended, and snapping under it would yank the header out of its
+    // hand. One that selects has no hold of the header.
     const settleSoon = () => {
       window.clearTimeout(settle);
-      if (!touching) settle = window.setTimeout(snap, 120);
+      if (finger !== "down")
+        settle = window.setTimeout(
+          snap,
+          finger === "none" ? STILL_MS : HANDLE_STILL_MS,
+        );
     };
 
     const publish = (next: number, animate: boolean) => {
@@ -313,17 +330,37 @@ export function useAutoHideHeader(
       );
     }
     const options = { capture: true, passive: true, signal };
-    window.addEventListener("touchstart", () => (touching = true), options);
+    window.addEventListener("touchstart", () => (finger = "down"), options);
+    window.addEventListener(
+      "touchmove",
+      () => {
+        const wasSelecting = finger === "selecting";
+        // After a `touchend` too: iOS 27.3 tells of the one that left the
+        // handle as the next comes down.
+        finger = "down";
+        if (wasSelecting) settleSoon();
+      },
+      options,
+    );
     for (const type of ["touchend", "touchcancel"]) {
       window.addEventListener(
         type,
         () => {
-          touching = false;
+          finger = "none";
           settleSoon();
         },
         options,
       );
     }
+    document.addEventListener(
+      "selectionchange",
+      () => {
+        if (finger === "none") return;
+        finger = "selecting";
+        if (hidden > 0) settleSoon();
+      },
+      { signal },
+    );
     window.addEventListener("scroll", onScroll, { passive: true, signal });
     header.addEventListener("focusin", onFocus, { signal });
     return () => {
