@@ -986,12 +986,12 @@ describe("auto-hiding header", () => {
       expect(hidden()).toBe(`${HEADER}px`);
     });
 
-    it("nor under the next, as whose coming down the last one's end is told", () => {
+    it("nor under the next, just before which iOS 27.3 tells the last one's end", () => {
       mount();
       drag(30);
       vi.advanceTimersByTime(300);
-      touch("touchstart");
       touch("touchend");
+      touch("touchstart");
       for (let i = 1; i <= 3; i++) {
         vi.advanceTimersByTime(30);
         touch("touchmove");
@@ -999,6 +999,19 @@ describe("auto-hiding header", () => {
       }
       vi.advanceTimersByTime(1000);
       expect(hidden()).toBe("60px");
+    });
+
+    it("and where one of two lifts, settles as it does without a selection", () => {
+      mount();
+      touch("touchstart");
+      touch("touchstart");
+      touch("touchmove");
+      scrollTo(2030);
+      touch("touchend");
+      touch("touchmove");
+      scrollTo(2035);
+      vi.advanceTimersByTime(130);
+      expect(hidden()).toBe("");
     });
 
     it("and words that change with no finger down put nothing off", () => {

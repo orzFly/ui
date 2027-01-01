@@ -334,11 +334,9 @@ export function useAutoHideHeader(
     window.addEventListener(
       "touchmove",
       () => {
-        const wasSelecting = finger === "selecting";
-        // After a `touchend` too: iOS 27.3 tells of the one that left the
-        // handle as the next comes down.
+        if (finger !== "selecting") return;
         finger = "down";
-        if (wasSelecting) settleSoon();
+        settleSoon();
       },
       options,
     );
