@@ -54,6 +54,7 @@ import {
   SheetTrigger,
 } from "../src/components/sheet.tsx";
 import { PortalContainerContext } from "../src/lib/portal-container.ts";
+import { answerAs } from "./select-rules.ts";
 
 // A modal overlay takes the page off the pointer without `<body>` changing in anything the page
 // inherits, which would restyle every element of it, twice (UI-616). What it cost, and that a press,
@@ -925,6 +926,7 @@ it("a press on the cover that is dragged selects the words it crosses, where the
   const words = screen.getByText(/^Some words/).firstChild as Text;
   document.caretPositionFromPoint = (x) =>
     ({ offsetNode: words, offset: x }) as unknown as CaretPosition;
+  document.elementFromPoint = () => words.parentElement;
   document.elementsFromPoint = () => [document.documentElement, document.body];
   press(trigger());
   await settle();
@@ -938,6 +940,206 @@ it("a press on the cover that is dragged selects the words it crosses, where the
   fireEvent.pointerUp(root, { button: 0, pointerType: "mouse", clientX: 10 });
   fireEvent.mouseMove(words.parentElement as Element, { clientX: 15 });
   expect(String(getSelection())).toBe("words");
+});
+
+// Drags from each kind of place to each other were measured in Firefox beside the same with nothing open. What it
+// names at a point is here as it names it: the whole for what goes as one, a box where no words can be picked (UI-806).
+describe("a press on the cover that is dragged, in Firefox", () => {
+  const NONE = { userSelect: "none" } as const;
+  const text = (words: string) =>
+    screen.getByText(words, { exact: false }).firstChild as Text;
+  /** The page under a menu, and a drag over it by way of places: what is pointed at there, and where its words are. */
+  async function dragOver(...way: [on: Element, node: Node, offset: number][]) {
+    document.elementFromPoint = (x) => way[x]?.[0] ?? null;
+    document.caretPositionFromPoint = (x) =>
+      ({
+        offsetNode: way[x]?.[1],
+        offset: way[x]?.[2],
+      }) as unknown as CaretPosition;
+    document.elementsFromPoint = () => [
+      document.documentElement,
+      document.body,
+    ];
+    press(trigger());
+    await settle();
+    const root = document.documentElement;
+    const mouse = { button: 0, pointerType: "mouse", clientX: 0 };
+    fireEvent.pointerDown(root, mouse);
+    fireEvent.mouseDown(root, mouse);
+    await settle();
+    expect(screen.queryByRole("menu")).toBeNull();
+    const picked = [String(getSelection())];
+    for (const [x, [on]] of [...way.entries()].slice(1)) {
+      fireEvent.mouseMove(on, { clientX: x });
+      picked.push(String(getSelection()));
+    }
+    fireEvent.pointerUp(root, { ...mouse, clientX: way.length - 1 });
+    return picked;
+  }
+  const on = (node: Node) => node.parentElement as Element;
+
+  beforeEach(() => {
+    answerAs("Firefox");
+    getSelection()?.removeAllRanges();
+  });
+
+  it.each([
+    [
+      "straight in what cannot be selected",
+      <span key="1" style={NONE}>
+        A label
+      </span>,
+    ],
+    [
+      "in an element of its own there",
+      <span key="2" style={NONE}>
+        <i>
+          <b>A label</b>
+        </i>
+      </span>,
+    ],
+  ])("picks nothing from a label %s", async (_, label) => {
+    render(
+      <>
+        <p>{label} then some words</p>
+        <p>Kept words</p>
+        {MENU.draw()}
+      </>,
+    );
+    const from = text("A label");
+    const words = from.parentElement?.closest("p")?.lastChild as Text;
+    getSelection()?.selectAllChildren(on(text("Kept")));
+    const picked = await dragOver([on(from), from, 3], [on(words), words, 5]);
+    expect(picked).toEqual(["Kept words", "Kept words"]);
+  });
+
+  it("stays where it was over a label, and goes on past it", async () => {
+    render(
+      <>
+        <p>First words</p>
+        <p>
+          <span style={NONE}>
+            <b>A label</b>
+          </span>
+        </p>
+        <p>Last words</p>
+        {MENU.draw()}
+      </>,
+    );
+    const [first, label, last] = [text("First"), text("A label"), text("Last")];
+    const picked = await dragOver(
+      [on(first), first, 2],
+      [on(first), first, 5],
+      [on(label), label, 4],
+      [on(last), last, 4],
+    );
+    expect(picked.slice(0, 3)).toEqual(["", "rst", "rst"]);
+    expect(picked[3]).toMatch(/^rst words.*Last$/s);
+  });
+
+  it("picks the words of a name that can be, in a label that cannot", async () => {
+    render(
+      <>
+        <p style={NONE}>
+          Made by{" "}
+          <b style={{ userSelect: "text" }}>
+            <i>somebody else</i>
+          </b>
+        </p>
+        {MENU.draw()}
+      </>,
+    );
+    const [label, name] = [text("Made by"), text("somebody")];
+    const picked = await dragOver(
+      [on(name), name, 4],
+      [on(name), name, 8],
+      [on(label), label, 2],
+    );
+    expect(picked).toEqual(["", "body", "body"]);
+  });
+
+  it.each([0, 2])(
+    "picks the whole of what goes as one by the press alone, and goes on from its start (%i)",
+    async (half) => {
+      render(
+        <>
+          <p>First words</p>
+          <p style={NONE}>
+            Code{" "}
+            <code style={{ userSelect: "all" }}>
+              abc <i>def</i>
+            </code>
+          </p>
+          <p>Last words</p>
+          {MENU.draw()}
+        </>,
+      );
+      const [first, last] = [text("First"), text("Last")];
+      // Firefox names the whole for a point in it, by the side that is nearer.
+      const code = screen.getByText("abc", { exact: false });
+      const inside = code.lastChild as Element;
+      const picked = await dragOver(
+        [inside, code, half],
+        [on(last), last, 4],
+        [on(first), first, 6],
+        [inside, code, 2],
+      );
+      expect(picked[0]).toBe("abc def");
+      expect(picked[1]).toMatch(/^abc def.*Last$/s);
+      expect(picked[2]).toMatch(/^words.*Code $/s);
+      expect(picked[3]).toBe("abc def");
+    },
+  );
+
+  it("begins in the blank beside a label", async () => {
+    render(
+      <>
+        <p data-testid="row">
+          <span style={NONE}>A label</span>
+        </p>
+        <p>Last words</p>
+        {MENU.draw()}
+      </>,
+    );
+    const row = screen.getByTestId("row");
+    const last = text("Last");
+    expect(await dragOver([row, row, 1], [on(last), last, 4])).toEqual([
+      "",
+      "Last",
+    ]);
+  });
+
+  it("begins nowhere but in words: a cover that stays, a field, what is in a shadow root", async () => {
+    render(
+      <>
+        <p>
+          First words <input defaultValue="a value" />
+          <textarea defaultValue="an area" />
+          <span data-testid="host" />
+        </p>
+        {MENU.draw()}
+      </>,
+    );
+    const first = text("First");
+    const host = screen.getByTestId("host");
+    host.attachShadow({ mode: "open" }).innerHTML = "<b>Shadow words</b>";
+    const [field, area] = screen.getAllByRole("textbox", { hidden: true });
+    const html = document.documentElement;
+    const places: [Element, Node, number][] = [
+      [html, html, 2],
+      [field as Element, field as Element, 0],
+      [area as Element, area as Element, 1],
+      [host, on(host), 3],
+    ];
+    const words = [on(first), first, 5] as [Element, Node, number];
+    for (const place of places) {
+      expect(await dragOver(place, words)).toEqual(["", ""]);
+      expect(getSelection()?.rangeCount).toBe(0);
+      const over = await dragOver([on(first), first, 0], words, place);
+      expect(over).toEqual(["", "First", "First"]);
+      getSelection()?.removeAllRanges();
+    }
+  });
 });
 
 it("the width of the scroll bar an overlay takes away is not handed down the page", () => {

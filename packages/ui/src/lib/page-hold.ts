@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { isElement } from "./other-window.ts";
 import { keepPageWidth } from "./scroll-lock.ts";
+import { isSelectable } from "./selectable.ts";
 import { isOverlaid, isUnder, openOver } from "./under-overlays.ts";
 
 /**
@@ -302,17 +303,33 @@ function onHover(event: Event) {
     event.stopImmediatePropagation();
 }
 
-/** Where in the page's words a point is, when they can be selected. */
-function wordsAt({ clientX, clientY }: MouseEvent): [Node, number] | null {
+/** A place in the page, as an end of a selection is. */
+type Place = [Node, number];
+
+/**
+ * Where in the page's words the pointer is, as a drag of Firefox's own has it; null where such a drag begins no
+ * selection, and takes one no further. What is pointed at has to be selectable, not the words nearest to it: the blank
+ * beside a label that is not belongs to the page (UI-806).
+ */
+function wordsAt({ clientX, clientY }: MouseEvent): Place | null {
+  const on = document.elementFromPoint(clientX, clientY);
   const at = document.caretPositionFromPoint(clientX, clientY);
-  const node = at?.offsetNode;
-  if (at == null || node?.nodeType !== Node.TEXT_NODE) return null;
-  const { parentElement } = node;
-  return parentElement === null ||
-    getComputedStyle(parentElement).userSelect === "none"
-    ? null
-    : [node, at.offset];
+  if (on === null || at === null || !isSelectable(on)) return null;
+  const { offsetNode: node, offset } = at;
+  if (node.nodeType === Node.TEXT_NODE || isWhole(node)) return [node, offset];
+  // A box of the page, with no words to select near the point. Not the root, which is what the cover is part of; nor a
+  // field, whose offset counts letters; nor what a shadow root's host stands in, named for a point in that.
+  return node !== root() &&
+    on.contains(node) &&
+    node.hasChildNodes() &&
+    !(node as Element).matches("textarea")
+    ? [node, offset]
+    : null;
 }
+
+/** Whether what `node` holds is picked as one, which Firefox then names for a point anywhere in it. */
+const isWhole = (node: Node) =>
+  isElement(node) && getComputedStyle(node).userSelect === "all";
 
 /**
  * Selects from a press on the cover that is dragged over the page's words, in Firefox, which begins
@@ -322,14 +339,18 @@ function wordsAt({ clientX, clientY }: MouseEvent): [Node, number] | null {
 function selectByDrag() {
   const over = new AbortController();
   const { signal } = over;
-  let from: [Node, number] | null = null;
+  let from: Place | null = null;
   window.addEventListener(
     "mousedown",
     (event) => {
       from =
         event.button === 0 && !event.defaultPrevented ? wordsAt(event) : null;
-      if (from) document.getSelection()?.collapse(...from);
-      else over.abort();
+      if (!from) over.abort();
+      else if (isWhole(from[0])) {
+        // Picked by the press alone, and from its start whichever half was pressed.
+        from[1] = 0;
+        document.getSelection()?.selectAllChildren(from[0]);
+      } else document.getSelection()?.collapse(...from);
     },
     { signal, once: true },
   );

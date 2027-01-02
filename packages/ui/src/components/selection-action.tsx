@@ -16,6 +16,7 @@ import {
   windowOf,
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { isInSelectable, isSelectableIn } from "../lib/selectable.ts";
 import { useOverlayDirection } from "../lib/standing-direction.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { partClass, slotOf } from "../names/index.ts";
@@ -33,8 +34,6 @@ import {
   edgeOf,
   hostsOf,
   isDrawnAfter,
-  isInSelectable,
-  isSelectableIn,
   kidsOf,
   parentOf,
   placeOf,

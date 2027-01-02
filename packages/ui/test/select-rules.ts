@@ -98,8 +98,8 @@ export function answerAs(engine: Engine, isPaired = true): void {
       },
     });
   const css = globalThis.CSS;
-  const supports = (name: string, value: string) =>
-    engine === "Firefox" && name === "-moz-orient" && value === "inline";
+  const supports = (...asked: string[]) =>
+    engine === "Firefox" && asked.join(": ") === "-moz-orient: inline";
   Object.defineProperty(globalThis, "CSS", {
     configurable: true,
     writable: true,

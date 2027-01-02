@@ -6,11 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  isInSelectable,
-  isSelectableIn,
-  seenIn,
-} from "../src/components/selection-action/seen.ts";
+import { seenIn } from "../src/components/selection-action/seen.ts";
 import {
   SelectionAction,
   SelectionActionProvider,
@@ -18,6 +14,7 @@ import {
   type TextSelection,
   useSelectionRegion,
 } from "../src/components/selection-action.tsx";
+import { isInSelectable, isSelectableIn } from "../src/lib/selectable.ts";
 import { answerAs, ENGINES, letsSelect } from "./select-rules.ts";
 
 // What counts as picked is what the browser lets be picked, by what each answers for `user-select` and its prefixed

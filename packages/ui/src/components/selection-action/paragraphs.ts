@@ -1,15 +1,17 @@
 import { documentOf, isElement, isShadowRoot } from "../../lib/other-window.ts";
 import { isFirefox } from "../../lib/platform.ts";
 import {
+  drawnIn,
+  isInSelectable,
+  isSelectableIn,
+} from "../../lib/selectable.ts";
+import {
   besideOf,
   boxesAround,
   boxOf,
-  drawnIn,
   edgeOf,
   hostsOf,
   isDrawnAfter,
-  isInSelectable,
-  isSelectableIn,
   kidsOf,
   nodeOf,
   PICTURES,
